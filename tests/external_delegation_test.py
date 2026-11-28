@@ -3,6 +3,7 @@
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -17,6 +18,9 @@ SCRIPT = (Path(__file__).resolve().parents[1]
           / "plugins/quota-orchestrator/scripts/delegate_external.py")
 MODULE = runpy.run_path(str(SCRIPT))
 delegate = MODULE["delegate"]
+classify_failure = MODULE["classify_failure"]
+get_health_status = MODULE["get_health_status"]
+reset_health = MODULE["reset_health"]
 executable_command = MODULE["executable_command"]
 list_models = MODULE["list_models"]
 parse_fallback = MODULE["parse_fallback"]
@@ -24,6 +28,15 @@ main = MODULE["main"]
 
 
 class ExternalDelegation(unittest.TestCase):
+    def setUp(self):
+        self._health_dir = tempfile.TemporaryDirectory()
+        self._health_file = Path(self._health_dir.name) / "cli-health.json"
+        self._env_patch = patch.dict(os.environ, {"QUOTA_ORCHESTRATOR_HEALTH_FILE": str(self._health_file)})
+        self._env_patch.start()
+
+    def tearDown(self):
+        self._env_patch.stop()
+        self._health_dir.cleanup()
     def test_context_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             fake_cli = Path(directory) / "fake_cli.py"
@@ -336,6 +349,364 @@ class ExternalDelegation(unittest.TestCase):
                 self.assertEqual(main(), 0)
                 self.assertEqual(json.loads(stdout.getvalue()), expected)
             run.assert_called_once_with("grok", "Entrée", None, None, 120)
+
+    def test_classify_failure_is_generic(self):
+        self.assertEqual(classify_failure("failed", "Error 429: rate limit exceeded", exit_code=1), ("quota_exhausted", "provider"))
+        self.assertEqual(classify_failure("failed", "Free tier does not support this feature; upgrade required", exit_code=1), ("plan_restricted", "provider"))
+        self.assertEqual(classify_failure("failed", "Not authenticated, please log in", exit_code=1), ("auth_required", "provider"))
+        self.assertEqual(
+            classify_failure("failed", "Model claude-fable-5-2 unavailable on plan", model="claude-fable-5-2", exit_code=1),
+            ("model_restricted", "model"),
+        )
+        # Model-scoped quota must only quarantine provider:model, not the whole provider.
+        self.assertEqual(
+            classify_failure("failed", "Quota exceeded for model gemini-4-carbon", model="gemini-4-carbon", exit_code=1),
+            ("model_quota_exhausted", "model"),
+        )
+        # Global/account quota mentioning the attempted model name or access must stay provider-scoped.
+        self.assertEqual(
+            classify_failure("failed", "Account quota exceeded while calling model gemini-4-carbon", model="gemini-4-carbon", exit_code=1),
+            ("quota_exhausted", "provider"),
+        )
+        self.assertEqual(
+            classify_failure("failed", "Organization quota reached; model access suspended", model="gemini-4-carbon", exit_code=1),
+            ("quota_exhausted", "provider"),
+        )
+        # CLI option / usage errors mentioning --model or plan mode must never quarantine.
+        self.assertEqual(
+            classify_failure("failed", "Unknown option --model; check plan mode", model="m1", exit_code=2),
+            (None, None),
+        )
+        # Real 429 quota error that happens to suggest --model must still quarantine the provider.
+        self.assertEqual(
+            classify_failure("failed", "HTTP 429: account quota exceeded; retry with --model beta", model="alpha", exit_code=1),
+            ("quota_exhausted", "provider"),
+        )
+        # Local OS errors (missing exit_code or Windows Access is denied) must never quarantine.
+        self.assertEqual(classify_failure("failed", "[WinError 5] Access is denied", exit_code=None), (None, None))
+        self.assertEqual(classify_failure("failed", "[WinError 5] Access is denied", exit_code=1), (None, None))
+        self.assertEqual(classify_failure("timeout", "CLI exceeded 30 seconds.", exit_code=None), (None, None))
+        self.assertEqual(classify_failure("failed", "Unexpected syntax error in user prompt", exit_code=1), (None, None))
+
+    def test_policy_filters_primary_explicit_fallbacks_and_auto_fallback(self):
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd[0])
+            return subprocess.CompletedProcess(cmd, 0, f"{cmd[0]} ok", "")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=fake_run,
+        ):
+            # Excluded provider in --fallback must never be called.
+            res = delegate(
+                "grok",
+                "mission",
+                None,
+                None,
+                10,
+                fallbacks=["codex", "agy"],
+                exclude_providers=["grok", "codex"],
+            )
+            self.assertEqual(res["status"], "ok")
+            self.assertEqual(res["provider"], "agy")
+            self.assertEqual(calls, ["agy"])
+            self.assertEqual([a["status"] for a in res["attempts"]], ["excluded", "excluded"])
+
+            # allowed_providers restricts both explicit targets and --auto-fallback.
+            calls.clear()
+            res2 = delegate(
+                "grok",
+                "mission",
+                None,
+                None,
+                10,
+                fallbacks=["codex"],
+                auto_fallback=True,
+                allowed_providers=["claude"],
+            )
+            self.assertEqual(res2["status"], "ok")
+            self.assertEqual(res2["provider"], "claude")
+            self.assertEqual(calls, ["claude"])
+
+    def test_malformed_health_cache_and_concurrent_updates_are_safe(self):
+        # String, bool, non-finite (1e309 -> inf), and huge integer cooldown_until must not crash.
+        self._health_file.write_text(
+            '{"schema": 1, "entries": {'
+            '"grok": {"provider": "grok", "reason": "quota_exhausted", "cooldown_until": "2026-12-01"}, '
+            '"agy": {"provider": "agy", "reason": "quota_exhausted", "cooldown_until": true}, '
+            '"claude": {"provider": "claude", "reason": "quota_exhausted", "cooldown_until": 1e309}, '
+            f'"codex": {{"provider": "codex", "reason": "quota_exhausted", "cooldown_until": {10**400}}}'
+            '}}',
+            encoding="utf-8",
+        )
+        status = get_health_status()
+        self.assertEqual(status["active_cooldowns"], {})
+
+        # Unwritable health cache makes reset_health report failure and non-zero CLI exit code.
+        with patch.dict(reset_health.__globals__, _mutate_health=lambda *a, **kw: (False, "Permission denied")):
+            failed_reset = reset_health("grok")
+            self.assertEqual(failed_reset["status"], "failed")
+            with patch.object(sys, "argv", [str(SCRIPT), "--reset-health"]), redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(), 1)
+                self.assertEqual(json.loads(out.getvalue())["status"], "failed")
+
+        # Concurrent writes from two threads must preserve both provider cooldowns.
+        import threading
+
+        def fail_provider(prov):
+            with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess([prov], 1, "", "429 rate limit exceeded"),
+            ):
+                delegate(prov, "mission", None, None, 5)
+
+        t1 = threading.Thread(target=fail_provider, args=("grok",))
+        t2 = threading.Thread(target=fail_provider, args=("claude",))
+        t1.start()
+        t2.start()
+        t1.join()
+        t2.join()
+        active = get_health_status()["active_cooldowns"]
+        self.assertIn("grok", active)
+        self.assertIn("claude", active)
+
+    def test_cooldown_skips_quarantined_provider_and_falls_back_automatically(self):
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd[0])
+            if cmd[0] == "grok":
+                return subprocess.CompletedProcess(cmd, 1, "", "Free plan limit reached; upgrade subscription")
+            if cmd[0] == "agy":
+                return subprocess.CompletedProcess(cmd, 0, "Antigravity handled it", "")
+            raise AssertionError(f"Unexpected provider call: {cmd}")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=fake_run,
+        ):
+            # First call: grok fails (plan/quota) -> recorded in cooldown -> falls back to agy.
+            first = delegate("grok", "audit repo", None, None, 10, fallbacks=["agy"])
+            self.assertEqual(first["status"], "ok")
+            self.assertEqual(first["provider"], "agy")
+            self.assertTrue(first["fallback_used"])
+            self.assertEqual(calls, ["grok", "agy"])
+            self.assertIn("failure_class", first["attempts"][0])
+
+            # Second call: grok is skipped immediately (zero subprocess call) -> agy runs directly.
+            calls.clear()
+            second = delegate("grok", "audit repo again", None, None, 10, fallbacks=["agy"])
+            self.assertEqual(second["status"], "ok")
+            self.assertEqual(second["provider"], "agy")
+            self.assertEqual(calls, ["agy"])
+            self.assertEqual(second["attempts"][0]["status"], "skipped_cooldown")
+
+            # Health inspection reports grok in active cooldown; reset clears it.
+            status = get_health_status()
+            self.assertIn("grok", status["active_cooldowns"])
+            reset_health("grok")
+            self.assertNotIn("grok", get_health_status()["active_cooldowns"])
+
+    def test_auto_fallback_requires_allowed_providers_and_excludes_host(self):
+        # Programmatic call without allowed_providers is rejected.
+        with self.assertRaises(ValueError):
+            delegate("grok", "mission", None, None, 10, auto_fallback=True)
+
+        # CLI call with --auto-fallback and no --allow-provider exits with code 2.
+        with tempfile.TemporaryDirectory() as directory:
+            mission_path = Path(directory) / "m.txt"
+            mission_path.write_text("mission", encoding="utf-8")
+            with patch.object(sys, "argv", [str(SCRIPT), "grok", str(mission_path), "--auto-fallback"]), redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as exc:
+                    main()
+                self.assertEqual(exc.exception.code, 2)
+                self.assertIn("--allow-provider", err.getvalue())
+
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd[0])
+            if cmd[0] == "grok":
+                return subprocess.CompletedProcess(cmd, 1, "", "429 Too Many Requests: quota exhausted")
+            if cmd[0] == "claude":
+                return subprocess.CompletedProcess(cmd, 0, "Claude fallback ok", "")
+            raise AssertionError(f"Unexpected provider: {cmd}")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=fake_run,
+        ):
+            result = delegate(
+                "grok",
+                "mission",
+                None,
+                None,
+                10,
+                auto_fallback=True,
+                allowed_providers=["grok", "claude", "codex"],
+                exclude_providers=["codex"],
+            )
+            self.assertEqual(result["status"], "ok")
+            self.assertEqual(result["provider"], "claude")
+            self.assertTrue(result["fallback_used"])
+            self.assertEqual(calls, ["grok", "claude"])
+
+    def test_write_mode_stops_fallback_after_uncertain_failure_but_allows_prelaunch_skip(self):
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd[0])
+            return subprocess.CompletedProcess(cmd, 1, "", "Mid-edit failure after writing partial files")
+
+        # After a launched CLI fails in write mode, fallback must NOT run a second writer.
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=fake_run,
+        ):
+            res = delegate("grok", "edit files", None, None, 10, mode="write", fallbacks=["agy"])
+            self.assertEqual(res["status"], "failed")
+            self.assertTrue(res.get("workspace_uncertain"))
+            self.assertFalse(res["fallback_used"])
+            self.assertEqual(calls, ["grok"])
+
+        # Pre-launch unavailability (missing binary) has zero workspace side effects -> fallback is safe.
+        calls.clear()
+
+        def fake_exec(p):
+            return None if p == "grok" else [p]
+
+        with patch.dict(delegate.__globals__, executable_command=fake_exec), patch(
+            "subprocess.run", return_value=subprocess.CompletedProcess(["agy"], 0, "agy wrote cleanly", ""),
+        ):
+            res2 = delegate("grok", "edit files", None, None, 10, mode="write", fallbacks=["agy"])
+            self.assertEqual(res2["status"], "ok")
+            self.assertEqual(res2["provider"], "agy")
+            self.assertTrue(res2["fallback_used"])
+
+        # Pre-launch check failure ('agy models' failed) did NOT start the writer -> fallback is safe, no workspace_uncertain.
+        def fake_check_fail(cmd, **kwargs):
+            if cmd == ["agy", "models"]:
+                return subprocess.CompletedProcess(cmd, 1, "", "agy models unavailable")
+            if cmd[0] == "claude":
+                return subprocess.CompletedProcess(cmd, 0, "claude wrote cleanly", "")
+            raise AssertionError(f"Unexpected cmd: {cmd}")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=fake_check_fail,
+        ):
+            res3 = delegate(
+                "agy", "edit files", "gemini-4-neon", "high", 10,
+                mode="write", fallbacks=["claude"], check_models=True,
+            )
+            self.assertEqual(res3["status"], "ok")
+            self.assertEqual(res3["provider"], "claude")
+            self.assertTrue(res3["fallback_used"])
+
+        # Timeout after mission started in write mode must set workspace_uncertain=True.
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=subprocess.TimeoutExpired("grok", 10),
+        ):
+            res4 = delegate("grok", "edit files", None, None, 10, mode="write", fallbacks=["agy"])
+            self.assertEqual(res4["status"], "timeout")
+            self.assertTrue(res4.get("workspace_uncertain"))
+            self.assertFalse(res4["fallback_used"])
+
+        # OSError reading Codex last-message.txt AFTER codex ran (rc=0) must NOT trigger a second writer.
+        post_calls = []
+
+        def fake_codex_runs_then_unreadable(cmd, **kwargs):
+            post_calls.append(cmd[0])
+            if cmd[0] == "codex":
+                # Create a directory at last-message.txt so Path.read_text raises OSError (IsADirectoryError/PermissionError).
+                Path(cmd[cmd.index("-o") + 1]).mkdir()
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            raise AssertionError(f"Second writer should never run: {cmd}")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=fake_codex_runs_then_unreadable,
+        ):
+            res5 = delegate("codex", "edit files", None, None, 10, mode="write", fallbacks=["claude"])
+            self.assertEqual(res5["status"], "failed")
+            self.assertTrue(res5.get("workspace_uncertain"))
+            self.assertFalse(res5["fallback_used"])
+            self.assertEqual(post_calls, ["codex"])
+
+        # Communication OSError (e.g. BrokenPipeError) during subprocess.run in write mode must also stop fallback.
+        comm_calls = []
+
+        def fake_comm_error(cmd, **kwargs):
+            comm_calls.append(cmd[0])
+            raise BrokenPipeError("Pipe closed during communication after process start")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=fake_comm_error,
+        ):
+            res6 = delegate("codex", "edit files", None, None, 10, mode="write", fallbacks=["claude"])
+            self.assertEqual(res6["status"], "failed")
+            self.assertTrue(res6.get("workspace_uncertain"))
+            self.assertFalse(res6["fallback_used"])
+            self.assertEqual(comm_calls, ["codex"])
+
+    def test_failure_does_not_downgrade_longer_concurrent_quarantine(self):
+        def run_while_another_process_sets_auth_quarantine(cmd, **kwargs):
+            now_ts = int(2_000_000_000)
+            longer = {
+                "provider": "grok",
+                "model": None,
+                "reason": "auth_required",
+                "error": "401 Unauthorized",
+                "recorded_at": now_ts,
+                "cooldown_until": now_ts + 43200,
+            }
+            self._health_file.write_text(json.dumps({"schema": 1, "entries": {"grok": longer}}), encoding="utf-8")
+            return subprocess.CompletedProcess(cmd, 1, "", "429 rate limit exceeded")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "time.time", return_value=2_000_000_000.0,
+        ), patch(
+            "subprocess.run", side_effect=run_while_another_process_sets_auth_quarantine,
+        ):
+            res = delegate("grok", "mission", None, None, 10)
+            self.assertEqual(res["status"], "failed")
+
+        active = get_health_status(now=2_000_000_010)["active_cooldowns"]
+        self.assertIn("grok", active)
+        self.assertEqual(active["grok"]["reason"], "auth_required")
+        self.assertEqual(active["grok"]["cooldown_until"], 2_000_043_200)
+
+    def test_success_does_not_erase_newer_concurrent_quarantine(self):
+        # Seed an old expired cooldown for grok so the invocation loads it at start.
+        old_entry = {
+            "provider": "grok",
+            "model": None,
+            "reason": "quota_exhausted",
+            "error": "old quota",
+            "recorded_at": 100,
+            "cooldown_until": 200,
+        }
+        self._health_file.write_text(json.dumps({"schema": 1, "entries": {"grok": old_entry}}), encoding="utf-8")
+
+        def run_while_another_process_quarantines(cmd, **kwargs):
+            # Another process records a fresh auth_required quarantine on disk mid-flight.
+            newer = {
+                "provider": "grok",
+                "model": None,
+                "reason": "auth_required",
+                "error": "401 Unauthorized",
+                "recorded_at": int(2_000_000_000),
+                "cooldown_until": int(2_000_043_200),
+            }
+            self._health_file.write_text(json.dumps({"schema": 1, "entries": {"grok": newer}}), encoding="utf-8")
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+            "subprocess.run", side_effect=run_while_another_process_quarantines,
+        ):
+            res = delegate("grok", "mission", None, None, 10)
+            self.assertEqual(res["status"], "ok")
+
+        # The newer auth_required quarantine must still be present on disk.
+        active = get_health_status(now=2_000_000_010)["active_cooldowns"]
+        self.assertIn("grok", active)
+        self.assertEqual(active["grok"]["reason"], "auth_required")
 
 
 if __name__ == "__main__":

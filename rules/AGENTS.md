@@ -56,6 +56,25 @@ Antigravity expose deux mécanismes complémentaires :
   - `gemini-4-carbon-{low,medium,high}` (4,00 / 20,00 $/MTok, quota hebdomadaire
     dédié) : raisonnement profond de frontière, décisions d'architecture rares.
 
+### Délégation vers un CLI externe (`external-delegation`)
+
+Les CLI externes installés sur la machine (`codex`, `claude`, `grok`) sont
+autorisés par défaut, sauf restriction explicite de l'utilisateur ou contrainte
+de confidentialité/ZDR. Lire le skill `external-delegation` et utiliser
+`delegate_external.py` (`--mode read|write`, `--check-models`, `--fallback`)
+dès qu'un lot autonome amortit le cold start et qu'un CLI externe est préférable
+à un sous-agent natif :
+- éviter de saturer un quota hôte tendu ou de lancer plusieurs implémentations
+  coûteuses en parallèle sur le même fournisseur ;
+- tirer parti d'un autre fournisseur mieux adapté à la tâche (spécialité,
+  écosystème cible, fenêtre de contexte ou coût) ;
+- obtenir un regard indépendant d'une autre famille de modèles pour une revue
+  critique ou un arbitrage.
+
+Les CLI indisponibles (forfait gratuit insuffisant, authentification, quota
+épuisé) sont automatiquement mis en quarantaine temporaire par le script et
+contournés via la chaîne de repli.
+
 ## Protocole de délégation
 
 1. Avant création, une ligne de triage : rôle, modèle/palier, livrable exclusif,

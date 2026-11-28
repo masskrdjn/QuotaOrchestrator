@@ -10,7 +10,7 @@ description: >-
 
 # Multi-CLI External Delegation & Model Routing
 
-Use only when the user authorizes external CLI delegation and sending the mission context to the target provider. Apply the project's delegation rules and retain primary responsibility for verifying the response and integrating changes.
+External CLI delegation is enabled by default for installed CLIs configured on this machine unless the user restricts providers or the mission contains confidential/ZDR-restricted material. Prefer it over spawning a second expensive host `builder` or saturating a scarce host quota when a self-contained mission matches another CLI's strengths, context window, or quota pool. Apply the project's delegation rules and retain primary responsibility for verifying the response and integrating changes.
 
 ## 1. Invocation & Helper Options
 
@@ -25,7 +25,9 @@ Supported options:
 - `--mode <read|write>` (default `read`):
   - `read`: read-only / plan mode (`codex --sandbox read-only`, `claude` and `grok --permission-mode plan`, `agy --mode plan --sandbox`). Use for architecture, framing (`strategist`), research, large-context audits, and independent reviews.
   - `write`: bounded workspace edits (`codex --sandbox workspace-write`, `claude` and `grok --permission-mode acceptEdits`, `agy --mode accept-edits --sandbox`). Never uses `--yolo`, `--dangerously-skip-permissions`, or `bypassPermissions`. Assign disjoint file scopes or an isolated git worktree so two agents never edit the same files concurrently.
-- `--fallback <PROVIDER[:MODEL[:EFFORT]]>` (repeatable): ordered fallback chain tried automatically when a target CLI or model is `unavailable` or `failed` (missing binary, account tier restriction, quota exhaustion). Never triggers after a `timeout`.
+- `--fallback <PROVIDER[:MODEL[:EFFORT]]>` (repeatable): ordered fallback chain tried automatically when a target CLI or model is `unavailable`, `failed`, or `skipped_cooldown`. Never triggers after a `timeout`, and in `--mode write` stops immediately after a launched CLI fails (so partial workspace edits are preserved for inspection; pre-launch skips like `unavailable`/`skipped_cooldown` still fall back).
+- `--auto-fallback`, `--allow-provider <PROVIDER>`, and `--exclude-provider <PROVIDER>`: `--auto-fallback` requires explicit `--allow-provider` entries and appends only those permitted CLIs as fallbacks if explicit candidates fail or are in cooldown. Policy filters (`--allow-provider` / `--exclude-provider`) apply to every candidate (primary, `--fallback`, and `--auto-fallback`).
+- Automatic CLI exclusion (cooldown cache): when any CLI fails due to exhausted quota/rate limits (1h cooldown), missing authentication (12h), free-tier/subscription restriction (24h), or a single model restricted on the current plan (24h, scoped to `provider:model`), `delegate_external.py` records it in `~/.quota-orchestrator/cli-health.json` and skips it automatically on subsequent calls until the cooldown expires or a call succeeds. Inspect with `--health`, clear with `--reset-health [provider]`, or bypass once with `--ignore-cooldown`.
 - `--check-models`: before invoking `agy` or `grok`, queries `agy models` or `grok models` to confirm the target model is exposed by the active subscription (for example, checking whether a paid `agy` account exposes `claude-opus-5-5-high` or `gemini-4-carbon-high` before running, and jumping immediately to the next `--fallback` if absent).
 - `--list-models`: prints the JSON list of models exposed by `agy` or `grok` for the current account and exits.
 - `--timeout <SECONDS>` (default `120`).

@@ -4,9 +4,10 @@
 
 To modify this repository, read [CONTRIBUTING.md](CONTRIBUTING.md).
 See [CHANGELOG.md](CHANGELOG.md) for changes.
+See the [plugin diagrams in French](docs/diagrams/README.md) for routing decisions, native integrations, and external delegation.
 
 > [!IMPORTANT]
-> Current plugin version: **0.15.1**.
+> Current plugin version: **0.16.0**.
 >
 > One repository, three native integrations: **Codex** (OpenAI), **Claude Code** (Anthropic), and **Google Antigravity** (Google Gemini).
 
@@ -97,14 +98,20 @@ Core rules:
 
 For full model pricing tables, effort selection grids, escalation gates, and platform-specific details, see the dedicated [Codex](plugins/quota-orchestrator/codex/README.md), [Claude Code](plugins/quota-orchestrator/claude/README.md), and [Antigravity](.antigravity-plugin/README.md) guides.
 
-## External delegation (experimental)
+## External delegation (multi-CLI)
 
-In Codex, Claude Code, or Antigravity, ask QuotaOrchestrator to use the `external-delegation` skill
-and name the target CLI and the context it may receive. For example, ask it
-to send an excerpt to Grok Build for analysis, delegate a full-repository audit
-to Antigravity (`gemini-4-neon-high`), or assign an isolated implementation lot
-in `--mode write`. The plugin ships the shared helper and requires Python 3.11+
-and an installed, authenticated target CLI on the terminal's `PATH`.
+In Codex, Claude Code, and Antigravity, the host routing rules enable the
+`external-delegation` skill by default for installed CLIs (`codex`, `claude`,
+`grok`, `agy`), unless you restrict providers or the mission involves
+confidential/ZDR-restricted material. The root agent triggers it automatically
+for self-contained lots that amortize the cold start — to preserve a scarce
+host quota, leverage a better-suited provider, or obtain an independent
+cross-family review. Any CLI that fails due to quota exhaustion, missing auth,
+or free-tier/plan limits is automatically quarantined in a local cooldown cache
+(`~/.quota-orchestrator/cli-health.json`) and skipped via `--fallback` or
+`--auto-fallback` (`--health`, `--reset-health`, `--ignore-cooldown`). The
+plugin ships the shared helper and requires Python 3.11+ and an installed,
+authenticated target CLI on the terminal's `PATH`.
 
 From the mission's working directory, the skill runs the bundled helper:
 

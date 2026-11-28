@@ -4,9 +4,10 @@
 
 Pour modifier ce dépôt : lire [CONTRIBUTING.md](CONTRIBUTING.md).
 Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
+Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.15.1**.
+> Version actuelle du plugin : **0.16.0**.
 >
 > Un seul dépôt, trois intégrations natives : **Codex** (OpenAI), **Claude Code** (Anthropic) et **Google Antigravity** (Google Gemini).
 
@@ -97,15 +98,21 @@ Règles fondamentales :
 
 Pour les tables de tarifs détaillées, grilles de choix d'effort, conditions d'escalade et spécificités de chaque hôte, consultez les guides dédiés [Codex](plugins/quota-orchestrator/codex/README.fr.md), [Claude Code](plugins/quota-orchestrator/claude/README.fr.md) et [Antigravity](.antigravity-plugin/README.fr.md).
 
-## Délégation externe (expérimentale)
+## Délégation externe (multi-CLI)
 
-Dans Codex, Claude Code ou Antigravity, demandez à QuotaOrchestrator d'utiliser la compétence
-`external-delegation` et indiquez le CLI cible et le contexte qu'il peut
-recevoir. Vous pouvez par exemple demander l'analyse d'un extrait à Grok Build,
-confier un audit très grand contexte à Antigravity (`gemini-4-neon-high`) ou
-déléguer un lot d'écriture isolé via `--mode write`. Le plugin fournit le script
-commun. Il requiert Python 3.11+ et un CLI cible déjà installé, authentifié et
-accessible dans le `PATH` du terminal.
+Dans Codex, Claude Code et Antigravity, les consignes de routage activent par
+défaut la compétence `external-delegation` pour les CLI installés (`codex`,
+`claude`, `grok`, `agy`), sauf restriction explicite de votre part ou contrainte
+de confidentialité/ZDR. L'agent racine la déclenche automatiquement pour tout
+lot autonome qui amortit le cold start — afin de préserver un quota hôte tendu,
+tirer parti d'un fournisseur mieux adapté ou obtenir une revue indépendante
+inter-famille. Tout CLI qui échoue pour cause de quota épuisé, d'authentification
+manquante ou de forfait gratuit/restreint est automatiquement mis en quarantaine
+temporaire (`~/.quota-orchestrator/cli-health.json`) et contourné via
+`--fallback` ou `--auto-fallback` (`--health`, `--reset-health`,
+`--ignore-cooldown`). Le plugin fournit le script commun. Il requiert Python
+3.11+ et un CLI cible déjà installé, authentifié et accessible dans le `PATH`
+du terminal.
 
 Depuis le répertoire de travail de la mission, la compétence utilise le script
 embarqué :

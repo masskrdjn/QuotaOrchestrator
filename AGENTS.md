@@ -83,6 +83,25 @@ Déléguer seulement dans ces cas :
   à la racine ; recherche multi-source à `researcher`, petites retouches à la
   racine. La qualité rédactionnelle motive ce rôle, sans économie démontrée.
 
+### Délégation vers un CLI externe (`external-delegation`)
+
+Les CLI externes installés sur la machine (`agy`, `claude`, `grok`) sont
+autorisés par défaut, sauf restriction explicite de l'utilisateur ou contrainte
+de confidentialité/ZDR. Lire le skill `external-delegation` et utiliser
+`delegate_external.py` (`--mode read|write`, `--check-models`, `--fallback`)
+dès qu'un lot autonome amortit le cold start et qu'un CLI externe est préférable
+à un sous-agent natif :
+- éviter de lancer plusieurs `builder` coûteux sur le même quota hôte ou
+  préserver un quota tendu ;
+- tirer parti d'un autre fournisseur mieux adapté à la tâche (spécialité,
+  écosystème cible, fenêtre de contexte ou coût) ;
+- obtenir un regard indépendant d'une autre famille de modèles pour une revue
+  critique ou un arbitrage.
+
+Les CLI indisponibles (forfait gratuit insuffisant, authentification, quota
+épuisé) sont automatiquement mis en quarantaine temporaire par le script et
+contournés via la chaîne de repli.
+
 ## Protocole de délégation
 
 1. Avant la création, une ligne de triage : rôle, modèle, effort, livrable

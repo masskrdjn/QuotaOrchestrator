@@ -113,6 +113,11 @@ RELEASE_0_11_SHA256 = {
     ".agents/skills/quota-orchestrator/SKILL.md": "a3cc1ab9681e5a4283043ac97c3e0063064093fbd204459f2a55226520b28195",
 }
 RELEASE_0_11_AGENTS_BLOCK_SHA256 = "cf3183c9684f60746bdf7e36caaaa058674d7ae38d47e4eb19b09d4370c7b602"
+# Exact 0.15.1 routing instructions, before external CLI delegation triggers.
+RELEASE_0_15_1_SHA256 = {
+    "AGENTS.md": "ab6e29b956b14f87449bfe0fc0dc7bfa7f1a5acd05a26966deeb079136a428b5",
+}
+RELEASE_0_15_1_AGENTS_BLOCK_SHA256 = "039fd6035393fbf992aa4f3a3e6efcb925b3aa18bf8e475d4abd6cf30889cb77"
 
 # The wait bounds are one atomic group: Codex refuses a configuration unless min <= default <= max,
 # so they are added only when the user has none of the three and defines multi_agent_v2 nowhere else.
@@ -161,6 +166,7 @@ def _is_legacy(path: str, content: bytes) -> bool:
         RELEASE_0_8_5_SHA256.get(path),
         RELEASE_0_10_2_SHA256.get(path),
         RELEASE_0_11_SHA256.get(path),
+        RELEASE_0_15_1_SHA256.get(path),
     )
 
 
@@ -354,6 +360,7 @@ def _merge_agents(source: bytes, target: bytes, path: Path) -> tuple[bytes, list
             RELEASE_0_8_3_AGENTS_BLOCK_SHA256,
             RELEASE_0_8_5_AGENTS_BLOCK_SHA256,
             RELEASE_0_11_AGENTS_BLOCK_SHA256,
+            RELEASE_0_15_1_AGENTS_BLOCK_SHA256,
         ):
             merged = target_text[:start] + newline + block + newline + target_text[end:]
             return _encode(merged, bom), []

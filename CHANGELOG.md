@@ -5,6 +5,25 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.16.0 — 2026-11-28
+
+- Intégration de règles généralistes de délégation vers un CLI externe
+  (`external-delegation` / `delegate_external.py`) dans les consignes hôtes
+  de toutes les plateformes (`AGENTS.md`, `rules/AGENTS.md`,
+  `plugins/quota-orchestrator/claude/CLAUDE.md`).
+- Activation par défaut de `external-delegation` pour les CLI installés (sauf
+  restriction explicite de l'utilisateur ou contrainte de confidentialité/ZDR)
+  dans les trois copies du skill.
+- Ajout d'une exclusion automatique générique des CLI indisponibles (cache local
+  de quarantaine `~/.quota-orchestrator/cli-health.json` sur quota épuisé,
+  authentification manquante, restriction de forfait ou de modèle), avec bascule
+  automatique (`--auto-fallback`, `--exclude-provider`), inspection (`--health`),
+  réinitialisation (`--reset-health`) et contournement ponctuel
+  (`--ignore-cooldown`).
+- Ajout des empreintes de migration `0.15.1` de `AGENTS.md` dans `install.py`
+  et `plugins/quota-orchestrator/scripts/install.py`.
+- Cartographie du routage, des intégrations natives et de la délégation externe.
+
 ## 0.15.1 — 2026-11-24
 
 - Remplacement de `gemini-4-argon` (en cours de décommissionnement) par
