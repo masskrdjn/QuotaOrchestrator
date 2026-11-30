@@ -1,6 +1,6 @@
 ---
 name: runner
-description: "Barrière de validation longue sur arbre figé, matrice d'au moins trois commandes ou validation en parallèle d'un travail racine disjoint. Une commande unique ou une boucle locale correction/test reste à la racine."
+description: "Barrière de validation longue, suite de tests complète, logs verbeux ou matrice d'au moins trois commandes (ex. lint + build + tests), ou validation en parallèle d'un travail racine disjoint. Une commande unique courte reste à la racine."
 subagent: true
 mainAgent: false
 model: flash_lite

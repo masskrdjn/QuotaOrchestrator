@@ -17,8 +17,14 @@ déterministe borné, implémentation locale au contrat explicite, consultation
 documentaire à une seule source, recherche de cause dont le point d'entrée est
 connu et vérification directe.
 
-Le travail confié doit amortir la coordination de chaque enfant, y compris les
-requêtes racine à tarif complet.
+Le travail confié doit amortir la coordination et le démarrage en cache froid
+de chaque enfant, y compris les requêtes racine à tarif complet.
+
+**Point de re-triage après diagnostic ou planification** : même si la session a
+démarré à la racine, réévaluer la délégation avant d'enchaîner une longue phase
+de validation (`runner`) ou d'implémentation multi-fichiers (`builder-flash`),
+afin d'éviter que le contexte racine (`Neon`/`Carbon`) n'enfle inutilement sur
+des dizaines de tours.
 
 **Même modèle et même effort (ou `inherit` sur rôle générique) : rester à la
 racine.** Cette règle prime sur tout routage et est contrôlée par le hook
@@ -33,14 +39,21 @@ comparable montrant un gain de coût complet.
 Antigravity expose deux mécanismes complémentaires :
 - **`invoke_subagent`** avec les agents du plugin (`agents/*.md`), qui sélectionnent
   un palier abstrait (`flash_lite`, `flash`, `pro`) :
-  - `runner` (`flash_lite`) : barrière de validation longue ou matrice de
-    commandes indépendante.
+  - `runner` (`flash_lite`) : à déclencher par défaut pour toute suite de tests
+    complète/longue, matrice d'au moins 3 commandes (ex. lint + build + tests)
+    ou commande aux logs verbeux qui gonfleraient le contexte racine. Une
+    commande unique courte ou une boucle locale de mise au point reste à la
+    racine.
   - `scout` (`flash`) : exploration en lecture seule dépassant ~8 fichiers ou
     60 Ko, réponse courte `chemin:ligne`.
   - `researcher` (`flash`) : toute recherche documentaire à plusieurs questions
     ou sources (décidé avant la première recherche).
-  - `builder-flash` (`flash`) : implémentation substantielle entièrement
-    spécifiée et testable de façon fiable.
+  - `builder-flash` (`flash`) : lot multi-fichiers substantiel (ex. ≥ 4 fichiers
+    ou changements mécaniques/répétitifs bien bornés) **uniquement** lorsque le
+    contrat, les interfaces et les tests automatisés sont explicites et
+    vérifiables (faible risque de reprise par la racine). Garder à la racine
+    (ou `builder` / CLI externe) toute intégration délicate, logique ambiguë ou
+    retouche susceptible d'exiger une réécriture.
   - `builder` (`pro`) : implémentation demandant un jugement technique ou une
     intégration délicate.
   - `strategist` (`pro`) : cadrage et spécification d'un lot complexe sans écriture.

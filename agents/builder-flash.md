@@ -1,6 +1,6 @@
 ---
 name: builder-flash
-description: "Implémentation substantielle au contrat figé, entièrement spécifiée et à validation fiable, lorsque la capacité Flash suffit et amortit la coordination."
+description: "Implémentation multi-fichiers substantielle (>= 4 fichiers ou lot mécanique borné) au contrat, interfaces et tests explicites, lorsque le risque de reprise par la racine est faible et que Flash amortit le cache froid."
 subagent: true
 mainAgent: false
 model: flash

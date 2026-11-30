@@ -5,7 +5,7 @@
 Selective multi-model routing for **Google Gemini** models in **Google Antigravity** (App, CLI, and IDE). Delegates substantial, well-scoped work to specialized subagents and lower-cost Gemini tiers while keeping decisions, integration, and small local tasks at the primary agent.
 
 > [!IMPORTANT]
-> Current plugin version: **0.15.1**.
+> Current plugin version: **0.16.1**.
 
 ## Prerequisites
 
@@ -37,7 +37,7 @@ Antigravity's `marketplace.json` validator (`agy plugin validate ./.antigravity-
 ```bash
 python scripts/build_antigravity_bundle.py
 python scripts/build_antigravity_bundle.py --check
-agy plugin validate --strict ./dist/quota-orchestrator-antigravity-0.15.1.zip
+agy plugin validate --strict ./dist/quota-orchestrator-antigravity-0.16.1.zip
 ```
 
 Attach the generated `dist/quota-orchestrator-antigravity-<version>.zip` to the matching GitHub Release (`v<version>`), then verify the remote catalog with `agy plugin validate --strict ./.antigravity-plugin/marketplace.json`.

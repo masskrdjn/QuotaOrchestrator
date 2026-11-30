@@ -40,10 +40,10 @@ politique d'exécution et leur liste d'outils :
 
 | Rôle | Palier (`model`) | Outils autorisés | Usage normal |
 |---|---|---|---|
-| `runner` | `flash_lite` | `run_command`, `manage_task`, `read_file`, `edit_file` | Barrière de validation longue (>= 3 commandes ou ~2 min) ou en parallèle d'un travail racine disjoint |
+| `runner` | `flash_lite` | `run_command`, `manage_task`, `read_file`, `edit_file` | Barrière de validation longue, suite de tests complète, logs verbeux ou matrice (>= 3 commandes : lint + build + tests), ou en parallèle d'un travail racine disjoint |
 | `scout` | `flash` | `read_file` | Exploration en lecture seule (> ~8 fichiers ou 60 Ko), preuve `chemin:ligne` |
 | `researcher` | `flash` | `search_web`, `read_file` | Recherche documentaire à plusieurs questions ou sources |
-| `builder-flash` | `flash` | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` | Implémentation substantielle au contrat figé et à validation fiable |
+| `builder-flash` | `flash` | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` | Lot multi-fichiers substantiel (>= 4 fichiers ou mécanique borné) au contrat, interfaces et tests explicites, à faible risque de reprise par la racine |
 | `builder` | `pro` | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` | Implémentation complexe demandant jugement technique ou intégration délicate |
 | `strategist` | `pro` | `read_file`, `search_web` | Cadrage, découpage en lots disjoints et spécification sans écriture |
 | `architect` | `pro` | `read_file` | Arbitrage structurant rare sur enveloppe déjà préparée |

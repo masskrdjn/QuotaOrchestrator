@@ -5,6 +5,21 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.16.1 — 2026-11-30
+
+- Ajustement ciblé des seuils de délégation Antigravity (`rules/AGENTS.md`,
+  `skills/quota-orchestrator/SKILL.md`, `agents/runner.md`,
+  `agents/builder-flash.md`) :
+  - ajout d'un point de re-triage après diagnostic ou planification pour éviter
+    que le contexte racine (`Neon`/`Carbon`) n'enfle sur les longues sessions ;
+  - déclenchement explicite de `runner` (`flash_lite`) pour les suites de tests
+    complètes/longues, matrices d'au moins 3 commandes (ex. lint + build +
+    tests) ou logs verbeux ;
+  - cadrage de `builder-flash` (`flash`) sur les lots multi-fichiers
+    substantiels (>= 4 fichiers ou mécaniques bornés) à contrat, interfaces et
+    tests explicites, afin d'éviter les reprises coûteuses par la racine.
+- Synchronisation des versions dans `.antigravity-plugin/README*.md`.
+
 ## 0.16.0 — 2026-11-28
 
 - Intégration de règles généralistes de délégation vers un CLI externe
