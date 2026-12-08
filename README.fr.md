@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.16.1**.
+> Version actuelle du plugin : **0.16.2**.
 >
 > Un seul dépôt, trois intégrations natives : **Codex** (OpenAI), **Claude Code** (Anthropic) et **Google Antigravity** (Google Gemini).
 

@@ -5,6 +5,18 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.16.2 — 2026-12-08
+
+- Retrait de l'option `--ephemeral` des commandes `codex exec` dans
+  `plugins/quota-orchestrator/scripts/delegate_external.py` (modes `read` et
+  `write`) afin que Codex persiste ses journaux `rollout-*.jsonl` sur disque
+  comme Claude Code, Grok Build et Antigravity CLI, rendant les délégations
+  externes Codex visibles par les outils d'analyse locale (ex. OhMyTokens).
+- Ajout d'assertions de non-régression dans `tests/external_delegation_test.py`
+  vérifiant l'absence de `--ephemeral` et `--no-session-persistence`, et mise à
+  jour de la formulation correspondante dans les trois copies de
+  `external-delegation/SKILL.md`.
+
 ## 0.16.1 — 2026-11-30
 
 - Ajustement ciblé des seuils de délégation Antigravity (`rules/AGENTS.md`,

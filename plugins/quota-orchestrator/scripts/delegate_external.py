@@ -286,7 +286,7 @@ def get_health_status(path=None, now=None):
 
 PROVIDERS = {
     "codex": [
-        "exec", "--sandbox", "read-only", "--ephemeral", "--color", "never",
+        "exec", "--sandbox", "read-only", "--color", "never",
         "--skip-git-repo-check",
     ],
     "claude": [
@@ -298,7 +298,7 @@ PROVIDERS = {
 
 WRITE_PROVIDERS = {
     "codex": [
-        "exec", "--sandbox", "workspace-write", "--ephemeral", "--color", "never",
+        "exec", "--sandbox", "workspace-write", "--color", "never",
         "--skip-git-repo-check",
     ],
     "claude": [

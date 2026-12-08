@@ -39,7 +39,7 @@ Remove any temporary mission file you created after the call.
 1. **Preserve the host's warm cache for small work**: micro-tasks (1–2 tool calls), local checks, and follow-ups that depend on the current conversation's hot prompt cache must stay in the host CLI (root or native intra-CLI subagents).
 2. **Amortize external cold start over an autonomous internal tool loop**: each external CLI invocation starts with a **cold cache** on Turn 1 at the target provider, then reuses its **own warm cache** across its internal multi-turn tool loop (Turns 2..N: reading files, searching, editing in `write` mode, running targeted tests). Therefore:
    - Delegate **self-contained end-to-end missions** (a complete `builder` lot, a full `writer` draft, a bounded `architect` envelope, or a full-repo audit) in a **single invocation**.
-   - Avoid multi-process ping-pong (calling an external CLI repeatedly in ephemeral mode for tiny incremental steps).
+   - Avoid multi-process ping-pong (calling an external CLI repeatedly in one-shot mode for tiny incremental steps).
 
 ## 3. Multi-CLI Model Capabilities, Efforts & Context Cliffs
 

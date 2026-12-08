@@ -71,9 +71,10 @@ class ExternalDelegation(unittest.TestCase):
                     args = captured["args"]
                     self.assertIn("--model=model-id", args)
                     if provider == "codex":
-                        self.assertEqual(args[:6], [
-                            "exec", "--sandbox", "read-only", "--ephemeral", "--color", "never",
+                        self.assertEqual(args[:5], [
+                            "exec", "--sandbox", "read-only", "--color", "never",
                         ])
+                        self.assertNotIn("--ephemeral", args)
                         self.assertIn("--skip-git-repo-check", args)
                         self.assertEqual(args[args.index("-c") + 1], 'model_reasoning_effort="high"')
                         self.assertEqual(args[-1], "-")
@@ -85,6 +86,7 @@ class ExternalDelegation(unittest.TestCase):
                     if provider == "claude":
                         self.assertIn("--disable-slash-commands", args)
                         self.assertIn("--print", args)
+                        self.assertNotIn("--no-session-persistence", args)
                         self.assertEqual(captured["stdin"], prompt)
                     elif provider == "grok":
                         self.assertEqual(captured["file"], prompt)
@@ -133,6 +135,8 @@ class ExternalDelegation(unittest.TestCase):
                         "--dangerously-bypass-approvals-and-sandbox",
                         "--dangerously-skip-permissions",
                         "bypassPermissions",
+                        "--ephemeral",
+                        "--no-session-persistence",
                     ):
                         self.assertNotIn(forbidden, args)
 
