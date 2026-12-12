@@ -5,6 +5,25 @@ description: Protocole pour choisir un modèle ou un effort hors des profils, un
 
 # Routage sélectif
 
+## Choisir le canal avant le profil natif
+
+Cette décision appartient uniquement à la racine. Garder les tâches locales
+et les missions confidentielles ou soumises à une restriction ZDR chez l'hôte.
+Pour un audit autonome couvrant plusieurs composants, une revue indépendante
+déjà justifiée ou un lot autonome face à un quota tendu, **essayer d'abord
+un CLI externe** sans attendre une demande explicite. Respecter les restrictions
+de l'utilisateur et les permissions de l'hôte.
+
+Lire `external-delegation`, puis exécuter `delegate_external.py --candidates codex`.
+Si un candidat convient, annoncer le choix et lui confier le lot une seule fois
+avec `--mode read --check-models` et uniquement des replis autorisés. Réserver
+`write` aux modifications autorisées et isolées. Si le script manque, qu'aucun
+candidat ne convient ou que la lecture échoue, préciser pourquoi et appliquer
+le routage natif ci-dessous. Après expiration ou échec d'une écriture lancée,
+inspecter l'état avant toute reprise. Les règles de création et d'attente
+des sous-agents natifs ne concernent que les lots restés chez l'hôte.
+
+
 ## Activation
 
 Le triage courant et la délégation à un profil standard sont décrits dans
@@ -183,7 +202,7 @@ la tâche; aucune hiérarchie universelle de qualité ou de tokens n'est établi
 | GPT-6.1 Sol | Ancien profil de secours et candidat à la comparaison | Mêmes tarifs API standard que Sol 6.2. |
 | GPT-6.2 Sol | Profil de secours pour l'implémentation, la recherche et le cadrage | Comparer le coût complet sur des tâches équivalentes. |
 | GPT-6.1 Terra | Vision via `visual_operator` et rédaction claire via `writer` | `medium` par défaut ; `high`/`xhigh` selon difficulté établie. Tarif 2× inférieur à Sol 6.1, sans économie projet démontrée. |
-| GPT-6.2 Astra | Consultation `architect` lorsque la capacité supplémentaire répond à une difficulté identifiée | Quota et restrictions architect; pas d'exploration, commande, écriture ni délégation. 4× le tarif standard de Sol 6.2 par type de token. |
+| GPT-6.3 Astra | Consultation `architect` lorsque la capacité supplémentaire répond à une difficulté identifiée | Quota et restrictions architect; pas d'exploration, commande, écriture ni délégation. 4× le tarif standard de Sol 6.2 par type de token. |
 
 Vérifier les modèles et efforts réellement disponibles dans le runtime.
 La disponibilité API ne prouve pas leur disponibilité dans Codex. Les noms
@@ -265,6 +284,13 @@ de version : rafraîchir avant toute comparaison datée autrement).
 | GPT-6 Astra | 10,00 | 1,00 | 12,50 | 50,00 | 100× |
 | GPT-6.2 Sol | 2,00 | 0,10 | 2,50 | 10,00 | 20× |
 | GPT-6.2 Astra | 8,00 | 0,40 | 10,00 | 40,00 | 80× |
+| GPT-6.3 Astra | 8,00 | 0,40 | n.d. | 40,00 | 80× |
+
+Le 12 décembre 2026, [OpenAI](https://developers.openai.com/api/docs/guides/latest-model)
+documente 1,05 M de tokens de contexte et 128 k en sortie. Le profil
+`architect` demande `gpt-6.3-astra` en `low`. Vérifier sa disponibilité dans
+Codex et l'effort appliqué. Les [tarifs API standard](https://developers.openai.com/api/docs/pricing)
+ne déterminent pas le quota Codex. Tarif d'écriture du cache non vérifié.
 
 Tarifs 6.2 relevés le 17 novembre 2026. Les deux modèles acceptent le texte et
 les images en entrée et produisent du texte. Ils prennent en charge jusqu’à
@@ -556,7 +582,7 @@ métadonnées effectives lorsqu'elles sont accessibles (rôle, modèle, effort),
 sinon indiquer « exécution non vérifiée ». La provenance des instructions
 héritées ne prouve pas le modèle exécutant. Après chaque réponse, vérifier dans
 la trace persistante le rôle architect, le modèle et l'effort effectifs ; sans
-preuve effective architect + gpt-6.2-astra + effort annoncé, écarter le résultat
+preuve effective architect + gpt-6.3-astra + effort annoncé, écarter le résultat
 comme non conforme et ne jamais annoncer une consultation ou une consommation
 Astra attestée.
 

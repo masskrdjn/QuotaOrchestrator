@@ -78,7 +78,7 @@ def t_inventaire():
 
 
 def t_aucun_residu_codex():
-    """Le depot doit etre purement Claude Code."""
+    """Les profils Claude restent natifs. Le catalogue inter-CLI cite ses cibles."""
     banned_paths = [".codex", ".agents", "AGENTS.md"]
     present = [p for p in banned_paths if os.path.exists(os.path.join(ROOT, p))]
     assert not present, "residus Codex sur disque : %s" % present
@@ -96,6 +96,10 @@ def t_aucun_residu_codex():
             full = os.path.join(dirpath, fn)
             with open(full, encoding="utf-8", errors="replace") as fh:
                 for i, line in enumerate(fh, 1):
+                    # Only the cross-CLI guide lists Codex targets and names the forbidden flag.
+                    if os.path.relpath(full, ROOT) == os.path.join(".claude", "skills", "external-delegation", "SKILL.md"):
+                        line = re.sub(r"gpt-[0-9]", "", line)
+                        line = line.replace("Never uses `--yolo`", "")
                     if pattern.search(line):
                         hits.append("%s:%d" % (os.path.relpath(full, ROOT), i))
     assert not hits, "vocabulaire Codex residuel : %s" % hits

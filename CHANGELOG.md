@@ -5,6 +5,17 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.17.0 — 2026-12-12
+
+- Passage du profil Codex `architect` à GPT-6.3 Astra en `low`. Les installateurs
+  reconnaissent les fichiers et blocs Codex de 0.16.2 et préservent les personnalisations.
+- Choix du canal externe avant les profils natifs pour les audits autonomes
+  multi-composants, les revues indépendantes justifiées et les lots sous pression
+  de quota. La commande locale `--candidates HOST` filtre les CLI installés.
+- Le script refuse les délégations imbriquées lorsque le marqueur d'environnement
+  est transmis. Les nouvelles quarantaines ne conservent plus les erreurs brutes.
+  Les anciennes entrées restent sur disque jusqu'à suppression ou remplacement.
+
 ## 0.16.2 — 2026-12-08
 
 - Retrait de l'option `--ephemeral` des commandes `codex exec` dans

@@ -5,6 +5,25 @@ description: Routage sélectif multi-modèles pour la racine lorsqu'une déléga
 
 # Routage sélectif multi-modèles
 
+## Choisir le canal avant le profil natif
+
+Cette décision appartient uniquement à la racine. Garder les tâches locales
+et les missions confidentielles ou soumises à une restriction ZDR chez l'hôte.
+Pour un audit autonome couvrant plusieurs composants, une revue indépendante
+déjà justifiée ou un lot autonome face à un quota tendu, **essayer d'abord
+un CLI externe** sans attendre une demande explicite. Respecter les restrictions
+de l'utilisateur et les permissions de l'hôte.
+
+Lire `external-delegation`, puis exécuter `delegate_external.py --candidates claude`.
+Si un candidat convient, annoncer le choix et lui confier le lot une seule fois
+avec `--mode read --check-models` et uniquement des replis autorisés. Réserver
+`write` aux modifications autorisées et isolées. Si le script manque, qu'aucun
+candidat ne convient ou que la lecture échoue, préciser pourquoi et appliquer
+le routage natif ci-dessous. Après expiration ou échec d'une écriture lancée,
+inspecter l'état avant toute reprise. Les règles de création et d'attente
+des sous-agents natifs ne concernent que les lots restés chez l'hôte.
+
+
 ## Objectif et périmètre
 
 Préserver la qualité et la pertinence du résultat, puis réduire le coût total,

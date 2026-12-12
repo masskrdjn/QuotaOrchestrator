@@ -68,7 +68,7 @@ la tâche ; aucune hiérarchie universelle de qualité ou de tokens n'est établ
 | GPT-6.1 Sol | Ancien profil de secours et candidat à la comparaison | Mêmes tarifs API standard que Sol 6.2. |
 | GPT-6.2 Sol | Profil de secours pour l'implémentation, la recherche et le cadrage | Comparer le coût complet sur des tâches équivalentes. |
 | GPT-6.1 Terra | Vision via `visual_operator` et rédaction claire via `writer` | `medium` par défaut ; `high`/`xhigh` selon difficulté établie. Tarif 2× inférieur à Sol 6.1, sans économie projet démontrée. |
-| GPT-6.2 Astra | Consultation `architect` lorsque la capacité supplémentaire répond à une difficulté identifiée | Quota et restrictions architect ; pas d'exploration, commande, écriture ni délégation. 4× le tarif standard de Sol 6.2 par type de token. |
+| GPT-6.3 Astra | Consultation `architect` lorsque la capacité supplémentaire répond à une difficulté identifiée | Quota et restrictions architect ; pas d'exploration, commande, écriture ni délégation. 4× le tarif standard de Sol 6.2 par type de token. |
 
 Vérifier les modèles et efforts réellement disponibles dans le runtime.
 La disponibilité API ne prouve pas leur disponibilité dans Codex. Les noms
@@ -149,6 +149,13 @@ de version : rafraîchir avant toute comparaison datée autrement).
 | GPT-6 Astra | 10,00 | 1,00 | 12,50 | 50,00 | 100× |
 | GPT-6.2 Sol | 2,00 | 0,10 | 2,50 | 10,00 | 20× |
 | GPT-6.2 Astra | 8,00 | 0,40 | 10,00 | 40,00 | 80× |
+| GPT-6.3 Astra | 8,00 | 0,40 | n.d. | 40,00 | 80× |
+
+Le 12 décembre 2026, [OpenAI](https://developers.openai.com/api/docs/guides/latest-model)
+documente 1,05 M de tokens de contexte et 128 k en sortie. Le profil
+`architect` demande `gpt-6.3-astra` en `low`. Vérifier sa disponibilité dans
+Codex et l'effort appliqué. Les [tarifs API standard](https://developers.openai.com/api/docs/pricing)
+ne déterminent pas le quota Codex. Tarif d'écriture du cache non vérifié.
 
 Tarifs 6.2 relevés le 17 novembre 2026. Les deux modèles acceptent le texte et
 les images en entrée et produisent du texte. Ils prennent en charge jusqu'à
@@ -321,7 +328,7 @@ s'ils contredisent le plancher Luna.
 | `visual_operator` | `gpt-6.1-terra` | `medium` | Inspection visuelle et parcours ordinateur bornés ; sélection `high`/`xhigh` selon difficulté et runtime |
 | `writer` | `gpt-6.1-terra` | `medium` | Rédaction, réécriture et synthèse de faits établis ; sélection `high` selon difficulté et runtime |
 | `strategist` | `gpt-6.2-sol` | `medium` | Cadrage complexe, décomposition et arbitrages intermédiaires |
-| `architect` | `gpt-6.2-astra` | `low` | Rares décisions d'architecture, strictement cadrées |
+| `architect` | `gpt-6.3-astra` | `low` | Rares décisions d'architecture, strictement cadrées |
 
 ## Installation comme plugin
 

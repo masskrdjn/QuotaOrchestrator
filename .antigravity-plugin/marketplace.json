@@ -11,11 +11,11 @@
       "description": "Selective multi-model routing for Google Gemini models in Antigravity, with seven subagents, routing rules, skill, and a PreToolUse delegation guard.",
       "source": {
         "source": "url",
-        "url": "https://github.com/masskrdjn/QuotaOrchestrator/releases/download/v0.16.2/quota-orchestrator-antigravity-0.16.2.zip",
-        "sha256": "0f7e76bf033e5e66d799f3931fdcc06ee80f76b6d3e6685c9841a8748a27792b"
+        "url": "https://github.com/masskrdjn/QuotaOrchestrator/releases/download/v0.17.0/quota-orchestrator-antigravity-0.17.0.zip",
+        "sha256": "1efa2573d34dc4c2be1b540e29330e6d446287f3bf12cabeda35408fe8279311"
       },
       "category": "productivity",
-      "version": "0.16.2"
+      "version": "0.17.0"
     }
   ]
 }

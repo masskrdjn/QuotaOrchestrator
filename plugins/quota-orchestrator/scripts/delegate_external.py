@@ -205,7 +205,6 @@ def _record_cooldown(health, provider, model, reason, scope, error, now, path=No
         "provider": provider,
         "model": model if scope == "model" else None,
         "reason": reason,
-        "error": (error or "")[:500],
         "recorded_at": int(now),
         "cooldown_until": int(now + ttl),
     }
@@ -278,7 +277,7 @@ def get_health_status(path=None, now=None):
     for key, entry in data.get("entries", {}).items():
         if _valid_health_entry(entry) and entry["cooldown_until"] > current:
             active[key] = {
-                **entry,
+                **{k: v for k, v in entry.items() if k != "error"},
                 "remaining_seconds": int(entry["cooldown_until"] - current),
             }
     return {"status": "ok", "health_file": str(health_file_path(path)), "active_cooldowns": active}
@@ -497,6 +496,7 @@ def _delegate_once(provider, mission, model, effort, timeout, mode="read", check
                 response = subprocess.run(
                     command,
                     **prompt_input,
+                    env={**os.environ, "QUOTA_ORCHESTRATOR_CHILD": "1"},
                     capture_output=True,
                     encoding="utf-8",
                     errors="replace",
@@ -553,6 +553,8 @@ def delegate(
     ignore_cooldown=False,
     health_path=None,
 ):
+    if os.environ.get("QUOTA_ORCHESTRATOR_CHILD") == "1":
+        return {"provider": provider, "status": "excluded", "error": "Nested external delegation is disabled."}
     parsed_fallbacks = [
         fb if isinstance(fb, tuple) else parse_fallback(fb)
         for fb in fallbacks
@@ -607,7 +609,7 @@ def delegate(
             if cd_entry is not None:
                 skip_error = (
                     f"{cd_key} is in cooldown ({cd_entry['reason']}, "
-                    f"{int(cd_entry['cooldown_until'] - now)}s remaining): {cd_entry.get('error', '')}"
+                    f"{int(cd_entry['cooldown_until'] - now)}s remaining)"
                 )
                 last_result = {
                     "provider": cand_provider,
@@ -768,10 +770,27 @@ def main():
         action="store_true",
         help="List models exposed by the target CLI account and exit",
     )
+    parser.add_argument("--candidates", choices=PROVIDERS, metavar="HOST",
+                        help="List other installed CLIs outside provider cooldowns without contacting them")
     parser.add_argument("--timeout", type=int, default=120, help="Timeout in seconds")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
+
+    if args.candidates:
+        health = load_health()
+        now = time.time()
+        candidates = [
+            name for name in PROVIDERS
+            if os.environ.get("QUOTA_ORCHESTRATOR_CHILD") != "1"
+            and name != args.candidates
+            and (args.allow_provider is None or name in args.allow_provider)
+            and name not in args.exclude_provider
+            and not _active_cooldown(health, name, None, now)[0]
+            and executable_command(name)
+        ]
+        print(json.dumps({"host": args.candidates, "candidates": candidates}))
+        return 0
 
     if args.health:
         print(json.dumps(get_health_status()))

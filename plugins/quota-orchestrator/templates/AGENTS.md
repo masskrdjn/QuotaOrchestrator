@@ -20,6 +20,24 @@ API (tokens de chaque type × tarif du modèle), pas en nombre de tokens : plus 
 tokens sur un palier moins cher est un bon échange à qualité égale. Le modèle
 racine choisi par l'utilisateur reste prioritaire, comme ses instructions.
 
+## Choisir le canal avant le profil natif
+
+Cette décision appartient uniquement à la racine. Garder les tâches locales
+et les missions confidentielles ou soumises à une restriction ZDR chez l'hôte.
+Pour un audit autonome couvrant plusieurs composants, une revue indépendante
+déjà justifiée ou un lot autonome face à un quota tendu, **essayer d'abord
+un CLI externe** sans attendre une demande explicite. Respecter les restrictions
+de l'utilisateur et les permissions de l'hôte.
+
+Lire `external-delegation`, puis exécuter `delegate_external.py --candidates codex`.
+Si un candidat convient, annoncer le choix et lui confier le lot une seule fois
+avec `--mode read --check-models` et uniquement des replis autorisés. Réserver
+`write` aux modifications autorisées et isolées. Si le script manque, qu'aucun
+candidat ne convient ou que la lecture échoue, préciser pourquoi et appliquer
+le routage natif ci-dessous. Après expiration ou échec d'une écriture lancée,
+inspecter l'état avant toute reprise. Les règles de création et d'attente
+des sous-agents natifs ne concernent que les lots restés chez l'hôte.
+
 ## Triage, avant toute exploration
 
 Une demande locale précise (renommage, modification, validation ou lecture
@@ -82,25 +100,6 @@ Déléguer seulement dans ces cas :
   longueur seule ne justifie pas plus d'effort. Les faits manquants remontent
   à la racine ; recherche multi-source à `researcher`, petites retouches à la
   racine. La qualité rédactionnelle motive ce rôle, sans économie démontrée.
-
-### Délégation vers un CLI externe (`external-delegation`)
-
-Les CLI externes installés sur la machine (`agy`, `claude`, `grok`) sont
-autorisés par défaut, sauf restriction explicite de l'utilisateur ou contrainte
-de confidentialité/ZDR. Lire le skill `external-delegation` et utiliser
-`delegate_external.py` (`--mode read|write`, `--check-models`, `--fallback`)
-dès qu'un lot autonome amortit le cold start et qu'un CLI externe est préférable
-à un sous-agent natif :
-- éviter de lancer plusieurs `builder` coûteux sur le même quota hôte ou
-  préserver un quota tendu ;
-- tirer parti d'un autre fournisseur mieux adapté à la tâche (spécialité,
-  écosystème cible, fenêtre de contexte ou coût) ;
-- obtenir un regard indépendant d'une autre famille de modèles pour une revue
-  critique ou un arbitrage.
-
-Les CLI indisponibles (forfait gratuit insuffisant, authentification, quota
-épuisé) sont automatiquement mis en quarantaine temporaire par le script et
-contournés via la chaîne de repli.
 
 ## Protocole de délégation
 

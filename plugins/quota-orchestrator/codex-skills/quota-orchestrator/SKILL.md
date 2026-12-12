@@ -15,6 +15,19 @@ comparison, a missing profile, or a situation AGENTS.md does not settle. Each
 read costs thousands of input tokens that every later request re-reads. Never
 activate it from an already delegated subagent. Communicate in the user's language.
 
+## Choose the delegation channel before the native role
+
+After the setup check below, only the root makes this decision. Keep small tasks and confidential or
+ZDR-restricted work on the host. For a self-contained cross-component audit,
+an already justified independent review or a substantial autonomous task under
+quota pressure, use `external-delegation` first. Run `delegate_external.py --candidates codex`.
+Respect user restrictions and host permissions. Send the task once to a suitable
+CLI with `--mode read --check-models` and permitted fallbacks only. Reserve write
+mode for authorized, isolated edits. Explain a missing helper, unsuitable candidates
+or failed read before switching to native routing. Inspect timeouts and started
+write failures before retrying. Native creation and wait rules apply only to
+tasks retained on the host.
+
 ## Required setup gate
 
 When this skill is read for routing, verify that all nine named agent types are available:
@@ -65,7 +78,7 @@ this rule.
 | Situation | Route after setup |
 |---|---|
 | Small local task, direct read, or bounded deterministic batch | Root |
-| Unknown entry point, cross-component flow, or competing causal hypotheses, with an exploration wide enough to exceed coordination (about nine files or 60 KB; measured to pay for a read-only audit) | `scout`; otherwise root |
+| Unknown entry point, cross-component flow, or competing causal hypotheses, with an exploration wide enough to exceed coordination (about eight files or 60 KB; measured to pay for a read-only audit) | `scout`; otherwise root |
 | Bounded review wide enough (several axes, same threshold) to amortize coordination | `scout` in bounded-review mode; otherwise root |
 | External research with multiple questions or sources | `researcher` |
 | Long independent validation | `runner` |
@@ -141,7 +154,7 @@ no universal ranking of quality or token consumption.
 | GPT-6.1 Sol | Previous fallback and comparison candidate | Same standard API rates as Sol 6.2. |
 | GPT-6.2 Sol | Fallback for implementation, research, and planning | Compare total cost on equivalent tasks. |
 | GPT-6.1 Terra | Vision through `visual_operator` and clear writing through `writer` | `medium` fallback; `high`/`xhigh` for established difficulty. Half the Sol 6.1 token price; no demonstrated project savings. |
-| GPT-6.2 Astra | An `architect` consultation when extra capacity addresses an identified difficulty | Preserve quota and architect restrictions: no exploration, commands, writing, or delegation. 4x the Sol 6.2 standard API rate for each token type. |
+| GPT-6.3 Astra | An `architect` consultation when extra capacity addresses an identified difficulty | Preserve quota and architect restrictions: no exploration, commands, writing, or delegation. 4x the Sol 6.2 standard API rate for each token type. |
 
 Verify the models and efforts actually available in the runtime. API support
 does not establish Codex availability. Effort names are not equivalent across
@@ -219,6 +232,13 @@ no version: refresh before comparing runs dated otherwise).
 | GPT-6 Astra | 10.00 | 1.00 | 12.50 | 50.00 | 100x |
 | GPT-6.2 Sol | 2.00 | 0.10 | 2.50 | 10.00 | 20x |
 | GPT-6.2 Astra | 8.00 | 0.40 | 10.00 | 40.00 | 80x |
+| GPT-6.3 Astra | 8.00 | 0.40 | unknown | 40.00 | 80x |
+
+On December 12, 2026, [OpenAI](https://developers.openai.com/api/docs/guides/latest-model)
+lists a 1.05M context window and 128k maximum output. The `architect` profile
+requests `gpt-6.3-astra` at `low`. Check availability and applied effort in Codex.
+[Standard API prices](https://developers.openai.com/api/docs/pricing) do not
+determine Codex quotas. Cache write pricing remains unverified.
 
 6.2 rates checked on November 17, 2026. Both models accept text and image input,
 produce text output, and support up to 1.05M tokens of context and 128k output
@@ -460,7 +480,7 @@ announced model, configuration, and attested execution: use effective metadata
 when accessible (role, model, effort), otherwise state "execution not verified".
 Inherited instruction provenance is not proof of the executing model. After the
 response, verify in the trace the architect role, model, announced effort, and
-absence of tool calls; without effective architect + gpt-6.2-astra + announced
+absence of tool calls; without effective architect + gpt-6.3-astra + announced
 effort evidence, discard the result as noncompliant and do not claim an attested
 Astra consultation or consumption.
 

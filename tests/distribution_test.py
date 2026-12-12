@@ -12,6 +12,19 @@ TEMPLATES = PLUGIN / 'templates'
 
 
 class Distribution(unittest.TestCase):
+    def test_external_routing_is_visible_before_native_choices(self):
+        for host, instructions, skill in (
+            ("codex", ROOT / "AGENTS.md", PLUGIN / "codex-skills/quota-orchestrator/SKILL.md"),
+            ("claude", PLUGIN / "claude/CLAUDE.md", PLUGIN / "claude/.claude/skills/quota-orchestrator/SKILL.md"),
+            ("agy", ROOT / "rules/AGENTS.md", ROOT / "skills/quota-orchestrator/SKILL.md"),
+        ):
+            for path in (instructions, skill):
+                body = path.read_text(encoding="utf-8").split("---\n", 2)[-1] if path == skill else path.read_text(encoding="utf-8")
+                with self.subTest(path=path):
+                    self.assertIn("external-delegation", body)
+                    self.assertLess(body.index("--candidates " + host), body.index("`scout`"))
+                    self.assertIn("ZDR", body)
+
     def test_both_hosts_resolve_the_same_package(self):
         codex_catalog = json.loads((ROOT / '.agents/plugins/marketplace.json').read_text(encoding='utf-8'))
         claude_catalog = json.loads((ROOT / '.claude-plugin/marketplace.json').read_text(encoding='utf-8'))

@@ -10,7 +10,7 @@ from terra_routing_test import PLUGIN, ROOT, load_installer
 
 FIXTURE = ROOT / 'fixtures/release_0_10_2'
 PROFILES = {
-    'architect': ('gpt-6.2-astra', 'low'),
+    'architect': ('gpt-6.3-astra', 'low'),
     'builder': ('gpt-6.2-sol', 'high'),
     'researcher_complex': ('gpt-6.2-sol', 'xhigh'),
     'scout_complex': ('gpt-6.2-sol', 'xhigh'),

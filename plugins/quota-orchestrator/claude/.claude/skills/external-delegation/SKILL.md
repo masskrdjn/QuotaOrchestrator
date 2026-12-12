@@ -12,6 +12,15 @@ description: >-
 
 External CLI delegation is enabled by default for installed CLIs configured on this machine unless the user restricts providers or the mission contains confidential/ZDR-restricted material. Prefer it over spawning a second expensive host `builder` or saturating a scarce host quota when a self-contained mission matches another CLI's strengths, context window, or quota pool. Apply the project's delegation rules and retain primary responsibility for verifying the response and integrating changes.
 
+Before selecting a native agent for a substantial, self-contained audit, run
+`python "<absolute script path>" --candidates HOST` with the current CLI name
+(`codex`, `claude`, `agy` or `grok`). Apply provider restrictions during this check
+and the actual call. Discovery checks PATH and cooldowns locally. It cannot verify
+authentication or model access. Choose a suitable candidate and invoke it in
+`read` mode without waiting for a user prompt. Name the reason if staying native.
+Never re-delegate a received mission. After a timeout or a started write failure,
+inspect the result before taking further action.
+
 ## 1. Invocation & Helper Options
 
 Resolve `../../../../scripts/delegate_external.py` relative to this skill directory in the installed plugin. From the mission's working directory, run:
@@ -48,7 +57,7 @@ Remove any temporary mission file you created after the call.
 | `codex` | `gpt-6-luna` | `high` *(floor)*, `xhigh`, `max` | $0.10 / $0.50 *(cache $0.01)* | > 272k (×2 in / ×1.5 out) | Lowest cost/token (20× cheaper than Sol). `high` for exploration/checks; `max` for fully specified implementation. |
 | `codex` | `gpt-6.1-terra` | `low`, `medium`, `high`, `xhigh`, `max` | $1.00 / $5.00 *(cache $0.05)* | > 272k (×2 in / ×1.5 out) | Visual/UI workflows (`visual_operator`) and clear technical writing (`writer`). Half the cost of Sol. |
 | `codex` | `gpt-6.2-sol` | `low`, `medium`, `high`, `xhigh`, `max` | $2.00 / $10.00 *(cache $0.10)* | > 272k (×2 in / ×1.5 out) | Multi-step debugging, logical decomposition (`strategist` at `medium`), and complex implementation (`builder` at `high`). |
-| `codex` | `gpt-6.2-astra` | `low`, `medium`, `high`, `xhigh`, `max` | $8.00 / $40.00 *(cache $0.40)* | > 272k (×2 in / ×1.5 out) | Deep abstract reasoning (`architect` at `low`/`medium`). Scarce quota; keep in `read` mode (`architect`) to avoid autonomous *Hiding Failures*. |
+| `codex` | `gpt-6.3-astra` | `low`, `medium`, `high`, `xhigh`, `max` | $8.00 / $40.00 *(cache $0.40)* | Unverified | Deep abstract reasoning (`architect` at `low`/`medium`). Scarce quota; keep in `read` mode (`architect`) to avoid autonomous *Hiding Failures*. |
 | `claude` | `claude-haiku-5-5` | `low`, `medium`, `high` | $0.10 / $0.50 *(≤ 100k)* | **> 100k** (×5: $0.50 / $2.50) | Fast validation suites (`runner` at `medium`). Keep below 100k input tokens. |
 | `claude` | `sonnet` (`claude-sonnet-5-5`) | `low`, `medium`, `high`, `xhigh` | $2.00 / $10.00 *(cache $0.10)* | 1M max | Reliable fact extraction (`scout`/`researcher` at `medium`) and multi-file coding (`builder` at `high`). |
 | `claude` | `opus` (`claude-opus-5-5`) | `medium`, `high`, `xhigh` | $4.00 / $20.00 *(cache $0.20)* | 1M max | Top *PR-ready* patch quality, cross-cutting refactors, and critical security/code reviews (`high`/`xhigh`). |
@@ -66,8 +75,8 @@ When a primary model is unavailable (no Fable access on Claude, free-tier Grok a
 
 | Mission Type | Mode | Primary Target | Fallback 1 *(No Fable / Free Grok safe)* | Fallback 2 *(Cross-pool / Paid `agy` bridge)* | Fallback 3 *(Intra-CLI / Lower tier + max effort)* |
 |---|---|---|---|---|---|
-| **Frontier arbitration / Deadlock (`architect` max)** | `read` | `claude:claude-fable-5-2:xhigh` *(non-ZDR, confirmed access)* | `codex:gpt-6.2-astra:medium` *or* `agy:gemini-4-carbon-high` | `claude:opus:xhigh` *or* `agy:claude-opus-5-5-high` *(with `--check-models`)* | `codex:gpt-6.2-sol:max` *or* `agy:gemini-4-neon-xhigh` |
-| **Standard architectural second opinion (`architect`)** | `read` | Cross-family: `codex:gpt-6.2-astra:low` ↔ `agy:gemini-4-carbon-medium` | `claude:opus:xhigh` | `agy:claude-opus-5-5-high` *(with `--check-models`)* | `codex:gpt-6.2-sol:xhigh` *or* `agy:gemini-4-neon-xhigh` |
+| **Frontier arbitration / Deadlock (`architect` max)** | `read` | `claude:claude-fable-5-2:xhigh` *(non-ZDR, confirmed access)* | `codex:gpt-6.3-astra:medium` *or* `agy:gemini-4-carbon-high` | `claude:opus:xhigh` *or* `agy:claude-opus-5-5-high` *(with `--check-models`)* | `codex:gpt-6.2-sol:max` *or* `agy:gemini-4-neon-xhigh` |
+| **Standard architectural second opinion (`architect`)** | `read` | Cross-family: `codex:gpt-6.3-astra:low` ↔ `agy:gemini-4-carbon-medium` | `claude:opus:xhigh` | `agy:claude-opus-5-5-high` *(with `--check-models`)* | `codex:gpt-6.2-sol:xhigh` *or* `agy:gemini-4-neon-xhigh` |
 | **Critical code/security review & anti-*Hiding Failures*** | `read` | `claude:opus:high` | `agy:claude-opus-5-5-high` *(with `--check-models`)* *or* `claude:sonnet:xhigh` | `agy:gemini-4-neon-high` | `codex:gpt-6.2-sol:xhigh` |
 | **Logical framing & decomposition (`strategist`)** | `read` | `codex:gpt-6.2-sol:medium` *(or `high`)* | `agy:gemini-4-neon-medium` *(preferred if > 250k tokens)* | `claude:sonnet:high` | `codex:gpt-6-luna:max` |
 | **Fast counter-opinion / Red-team (< 200k tokens)** | `read` | `grok:grok-4.7:medium` *(paid/API Grok only)* | `agy:gemini-4-hydrogen-high` | `codex:gpt-6-luna:xhigh` | `claude:sonnet:medium` |

@@ -67,7 +67,7 @@ no universal ranking of quality or token consumption.
 | GPT-6.1 Sol | Previous fallback and comparison candidate | Same standard API rates as Sol 6.2. |
 | GPT-6.2 Sol | Fallback for implementation, research, and planning | Compare total cost on equivalent tasks. |
 | GPT-6.1 Terra | Vision through `visual_operator` and clear writing through `writer` | `medium` fallback; `high`/`xhigh` for established difficulty. Half the Sol 6.1 token price; no demonstrated project savings. |
-| GPT-6.2 Astra | An `architect` consultation when extra capacity addresses an identified difficulty | Preserve quota and architect restrictions: no exploration, commands, writing, or delegation. 4x the Sol 6.2 standard API rate for each token type. |
+| GPT-6.3 Astra | An `architect` consultation when extra capacity addresses an identified difficulty | Preserve quota and architect restrictions: no exploration, commands, writing, or delegation. 4x the Sol 6.2 standard API rate for each token type. |
 
 Verify the models and efforts actually available in the runtime. API support
 does not establish Codex availability. Effort names are not equivalent across
@@ -145,6 +145,13 @@ no version: refresh before comparing runs dated otherwise).
 | GPT-6 Astra | 10.00 | 1.00 | 12.50 | 50.00 | 100x |
 | GPT-6.2 Sol | 2.00 | 0.10 | 2.50 | 10.00 | 20x |
 | GPT-6.2 Astra | 8.00 | 0.40 | 10.00 | 40.00 | 80x |
+| GPT-6.3 Astra | 8.00 | 0.40 | unknown | 40.00 | 80x |
+
+On December 12, 2026, [OpenAI](https://developers.openai.com/api/docs/guides/latest-model)
+lists a 1.05M context window and 128k maximum output. The `architect` profile
+requests `gpt-6.3-astra` at `low`. Check availability and applied effort in Codex.
+[Standard API prices](https://developers.openai.com/api/docs/pricing) do not
+determine Codex quotas. Cache write pricing remains unverified.
 
 6.2 rates checked on November 17, 2026. Both models accept text and image input,
 produce text output, and support up to 1.05M tokens of context and 128k output
@@ -308,7 +315,7 @@ with warnings; review them explicitly if they conflict with the Luna floor.
 | `visual_operator` | `gpt-6.1-terra` | `medium` | Visual inspection and bounded UI workflows; select `high`/`xhigh` according to difficulty and runtime support |
 | `writer` | `gpt-6.1-terra` | `medium` | Drafting, rewriting, and synthesis from established facts; select `high` according to difficulty and runtime support |
 | `strategist` | `gpt-6.2-sol` | `medium` | Complex framing, decomposition, and intermediate tradeoffs |
-| `architect` | `gpt-6.2-astra` | `low` | Rare, bounded architecture decisions only |
+| `architect` | `gpt-6.3-astra` | `low` | Rare, bounded architecture decisions only |
 
 ## Install as a plugin
 

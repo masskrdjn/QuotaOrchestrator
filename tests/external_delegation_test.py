@@ -37,12 +37,36 @@ class ExternalDelegation(unittest.TestCase):
     def tearDown(self):
         self._env_patch.stop()
         self._health_dir.cleanup()
+    def test_local_candidates(self):
+        with patch("subprocess.run") as run, patch.dict(main.__globals__, {
+            "executable_command": lambda name: None if name == "agy" else [name],
+        }):
+            def discover(*flags):
+                output = io.StringIO()
+                with patch.object(sys, "argv", ["delegate", "--candidates", "codex", *flags]), redirect_stdout(output):
+                    self.assertEqual(main(), 0)
+                return json.loads(output.getvalue())["candidates"]
+
+            self.assertEqual(discover(), ["claude", "grok"])
+            self.assertEqual(discover("--allow-provider", "grok", "--exclude-provider", "grok"), [])
+            self.assertEqual(discover("--allow-provider", "claude"), ["claude"])
+            MODULE["_record_cooldown"]({}, "claude", None, "quota_exhausted", "provider", "private text",
+                                       MODULE["time"].time())
+            self.assertNotIn("private text", self._health_file.read_text())
+            self.assertEqual(discover(), ["grok"])
+            with patch.dict(os.environ, {"QUOTA_ORCHESTRATOR_CHILD": "1"}):
+                self.assertEqual(discover(), [])
+                self.assertEqual(delegate("claude", "mission")["status"], "excluded")
+            run.assert_not_called()
+
     def test_context_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             fake_cli = Path(directory) / "fake_cli.py"
             fake_cli.write_text(
                 "import json, sys\n"
                 "from pathlib import Path\n"
+                "import os\n"
+                "assert os.environ['QUOTA_ORCHESTRATOR_CHILD'] == '1'\n"
                 "args = sys.argv[1:]\n"
                 "stdin = sys.stdin.buffer.read().decode('utf-8').replace('\\r\\n', '\\n')\n"
                 "result = {'args': args, 'stdin': stdin}\n"
@@ -106,6 +130,8 @@ class ExternalDelegation(unittest.TestCase):
             fake_cli.write_text(
                 "import json, sys\n"
                 "from pathlib import Path\n"
+                "import os\n"
+                "assert os.environ['QUOTA_ORCHESTRATOR_CHILD'] == '1'\n"
                 "args = sys.argv[1:]\n"
                 "if '-o' in args:\n"
                 "    Path(args[args.index('-o') + 1]).write_text(json.dumps(args), encoding='utf-8')\n"

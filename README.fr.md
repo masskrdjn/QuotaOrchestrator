@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.16.2**.
+> Version actuelle du plugin : **0.17.0**.
 >
 > Un seul dépôt, trois intégrations natives : **Codex** (OpenAI), **Claude Code** (Anthropic) et **Google Antigravity** (Google Gemini).
 
@@ -17,7 +17,7 @@ QuotaOrchestrator fournit des plugins de routage sélectif multi-modèles pour *
 
 | Plateforme | Famille de modèles | Agents / profils | Hooks et garde-fous | Guide complet |
 |---|---|---|---|---|
-| **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.2 | 9 profils standard + 2 variantes `_complex` facultatives | Réconciliation `SessionStart` + garde-fou `PreToolUse` | [Guide Codex](plugins/quota-orchestrator/codex/README.fr.md) ([EN](plugins/quota-orchestrator/codex/README.md)) |
+| **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 profils standard + 2 variantes `_complex` facultatives | Réconciliation `SessionStart` + garde-fou `PreToolUse` | [Guide Codex](plugins/quota-orchestrator/codex/README.fr.md) ([EN](plugins/quota-orchestrator/codex/README.md)) |
 | **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 | 5 agents spécialisés (`scout`, `researcher`, `runner`, `builder`, `architect`) | Injection des règles `SessionStart` + hook d'identité observée `PostToolUse` | [Guide Claude Code](plugins/quota-orchestrator/claude/README.fr.md) ([EN](plugins/quota-orchestrator/claude/README.md)) |
 | **Google Antigravity** | Google Gemini 3.8 Flash, Gemini 4 Hydrogen, Neon, Carbon | 7 sous-agents natifs (`invoke_subagent`) + routage `swarm` / CLI | Garde-fou `PreToolUse` + vérificateur de mises à jour `SessionStart` (TTL 2 h) | [Guide Antigravity](.antigravity-plugin/README.fr.md) ([EN](.antigravity-plugin/README.md)) |
 
@@ -91,7 +91,7 @@ Règles fondamentales :
 | `builder_luna` / `builder-flash` | Implémentation substantielle entièrement spécifiée et testable | `gpt-6-luna` (`max`) | — (utiliser `builder`) | `flash` / `gemini-4-hydrogen-*` |
 | `builder` | Implémentation exigeant conception, arbitrage ou intégration délicate | `gpt-6.2-sol` (`high`) | `sonnet` (`high`, escalade `opus`) | `pro` / `gemini-4-neon-*` |
 | `strategist` | Cadrage complexe, découpage et spécification en lecture seule | `gpt-6.2-sol` (`medium`) | — | `pro` / `gemini-4-neon-*` |
-| `architect` | Rares décisions d'architecture sur contexte déjà rassemblé | `gpt-6.2-astra` (`low`) | `opus` (`xhigh`) ou `fable` (sur accès confirmé) | `pro` / `gemini-4-carbon-*` |
+| `architect` | Rares décisions d'architecture sur contexte déjà rassemblé | `gpt-6.3-astra` (`low`) | `opus` (`xhigh`) ou `fable` (sur accès confirmé) | `pro` / `gemini-4-carbon-*` |
 | `visual_operator` | Inspection visuelle et parcours d'interface bornés | `gpt-6.1-terra` (`medium`) | — | Sous-agent natif `browser` |
 | `writer` | Rédaction ou réécriture substantielle à partir de faits établis | `gpt-6.1-terra` (`medium`) | — | — |
 | `scout_complex` / `researcher_complex` | Exploration ou synthèse avancée quand le palier standard ne suffit pas | `gpt-6.2-sol` (`xhigh`) | — | `swarm` (`gemini-4-neon-*`) |
@@ -100,13 +100,20 @@ Pour les tables de tarifs détaillées, grilles de choix d'effort, conditions d'
 
 ## Délégation externe (multi-CLI)
 
-Dans Codex, Claude Code et Antigravity, les consignes de routage activent par
-défaut la compétence `external-delegation` pour les CLI installés (`codex`,
-`claude`, `grok`, `agy`), sauf restriction explicite de votre part ou contrainte
-de confidentialité/ZDR. L'agent racine la déclenche automatiquement pour tout
-lot autonome qui amortit le cold start — afin de préserver un quota hôte tendu,
-tirer parti d'un fournisseur mieux adapté ou obtenir une revue indépendante
-inter-famille. Tout CLI qui échoue pour cause de quota épuisé, d'authentification
+Avant de choisir un agent natif, la racine doit essayer un CLI externe pour
+un audit autonome de plusieurs composants, une revue indépendante justifiée
+ou un lot autonome lorsque le quota hôte est tendu. Les petites tâches et les
+données confidentielles ou soumises à des restrictions ZDR restent chez l'hôte.
+Vos restrictions priment. Le modèle applique cette consigne. Aucun hook ne
+transmet automatiquement une mission à un autre fournisseur.
+
+Avec le plugin installé, le skill `external-delegation` indique où trouver le
+script. Les profils seuls ne l'installent pas. Pour voir les candidats depuis
+Codex, lancez `python "<dossier du plugin>/scripts/delegate_external.py" --candidates codex`.
+Remplacez `codex` par `claude` ou `agy` selon l'hôte. Cette commande locale exclut
+l'hôte et les fournisseurs en quarantaine sans vérifier les comptes ni les modèles.
+
+Tout CLI qui échoue pour cause de quota épuisé, d'authentification
 manquante ou de forfait gratuit/restreint est automatiquement mis en quarantaine
 temporaire (`~/.quota-orchestrator/cli-health.json`) et contourné via
 `--fallback` ou `--auto-fallback` (`--health`, `--reset-health`,
