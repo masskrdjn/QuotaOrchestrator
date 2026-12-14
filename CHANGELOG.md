@@ -5,6 +5,14 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.17.1 — 2026-12-14
+
+- Suppression de l’option incompatible avec les modes `plan` et `accept-edits`
+  d’Antigravity. Une réponse signalant un mode ignoré est rejetée.
+- Conservation d’un extrait de `stderr` pour les réponses vides des quatre CLI.
+  Un refus de permission sans terminal d’`agy` renvoie `permission_denied` sans
+  mise en pause. Le skill précise comment formuler les missions sans commande.
+
 ## 0.17.0 — 2026-12-12
 
 - Passage du profil Codex `architect` à GPT-6.3 Astra en `low`. Les installateurs

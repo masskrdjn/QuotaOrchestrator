@@ -167,7 +167,7 @@ def save_health(data, path=None):
 
 def classify_failure(status, error, model=None, exit_code=None):
     """Classify a remote CLI failure into a generic cooldown category, or (None, None)."""
-    if status == "timeout" or exit_code is None:
+    if status in {"timeout", "permission_denied"} or exit_code is None:
         return None, None
     text = (error or "").strip()
     if not text or _OS_ERROR_RE.search(text) or _CLI_USAGE_RE.search(text):
@@ -292,7 +292,7 @@ PROVIDERS = {
         "--permission-mode", "plan", "--output-format", "text", "--disable-slash-commands",
     ],
     "grok": ["--permission-mode", "plan", "--output-format", "plain"],
-    "agy": ["--mode", "plan", "--sandbox", "--output-format", "text", "--disable-slash-commands"],
+    "agy": ["--mode", "plan", "--sandbox", "--output-format", "text"],
 }
 
 WRITE_PROVIDERS = {
@@ -304,10 +304,7 @@ WRITE_PROVIDERS = {
         "--permission-mode", "acceptEdits", "--output-format", "text", "--disable-slash-commands",
     ],
     "grok": ["--permission-mode", "acceptEdits", "--output-format", "plain"],
-    "agy": [
-        "--mode", "accept-edits", "--sandbox", "--output-format", "text",
-        "--disable-slash-commands",
-    ],
+    "agy": ["--mode", "accept-edits", "--sandbox", "--output-format", "text"],
 }
 
 MODES = ("read", "write")
@@ -489,6 +486,10 @@ def _delegate_once(provider, mission, model, effort, timeout, mode="read", check
                 prompt_path.write_bytes(mission.encode("utf-8"))
                 command.extend(["--prompt-file", str(prompt_path)])
             else:
+                # agy needs slash expansion for --mode. Keep a leading slash
+                # in the mission from being interpreted as a CLI command.
+                if mission.lstrip().startswith("/"):
+                    mission = "Mission:\n" + mission
                 command.extend([f"--print-timeout={timeout}s", f"--print={mission}"])
                 process_timeout += 1  # Let Antigravity handle its own deadline first.
 
@@ -513,6 +514,24 @@ def _delegate_once(provider, mission, model, effort, timeout, mode="read", check
                 return {**result, "status": "failed", "error": str(exc), "_mission_started": True}
 
             mission_started = True
+            stderr = response.stderr.strip()
+            if provider == "agy":
+                denial = re.search(
+                    r"(?im)^.*?a tool required the .+? permission that headless mode "
+                    r"cannot prompt for, so it was auto-denied\.", stderr,
+                )
+                if denial and not response.stdout.strip():
+                    return {
+                        **result, "status": "permission_denied", "exit_code": response.returncode,
+                        "error": "Remove commands from the mission or add a targeted permissions.allow rule in agy settings.json.",
+                        "stderr": denial.group()[-2000:], "_mission_started": True,
+                    }
+                warning = re.search(r"(?im)^warning: --mode \S+ has no effect.*", stderr)
+                if warning:
+                    return {
+                        **result, "status": "failed", "error": "agy ignored the requested mode.",
+                        "stderr": warning.group()[:2000], "_mission_started": True,
+                    }
             if response.returncode:
                 return {
                     **result, "status": "failed", "exit_code": response.returncode,
@@ -533,6 +552,8 @@ def _delegate_once(provider, mission, model, effort, timeout, mode="read", check
         return {**result, "status": "failed", "error": str(exc), "_mission_started": mission_started}
 
     if not message:
+        if stderr:
+            result["stderr"] = stderr[-2000:]
         return {**result, "status": "failed", "error": "CLI returned an empty response.", "_mission_started": True}
     return {**result, "status": "ok", "response": message}
 
@@ -676,8 +697,9 @@ def delegate(
             "status": outcome["status"],
             "error": outcome.get("error", ""),
         }
-        if "exit_code" in outcome:
-            attempt_record["exit_code"] = outcome["exit_code"]
+        for key in ("exit_code", "stderr"):
+            if key in outcome:
+                attempt_record[key] = outcome[key]
 
         reason, scope = classify_failure(
             outcome["status"],
@@ -698,7 +720,7 @@ def delegate(
 
         # In write mode, once a CLI mission actually started and failed or timed
         # out, partial workspace side effects are uncertain: stop for inspection.
-        if mode == "write" and mission_started and outcome["status"] in {"failed", "timeout"}:
+        if mode == "write" and mission_started:
             last_result["workspace_uncertain"] = True
             break
         # Do not trigger fallbacks after a timeout to avoid compounding long stalls.

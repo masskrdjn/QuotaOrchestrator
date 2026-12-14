@@ -41,6 +41,12 @@ Supported options:
 - `--list-models`: prints the JSON list of models exposed by `agy` or `grok` for the current account and exits.
 - `--timeout <SECONDS>` (default `120`).
 
+For headless `agy`, ask for file reads and searches. Do not request shell commands
+(including `git status`) unless an existing `permissions.allow` rule covers them.
+On `permission_denied`, check `stderr` and remove the command or ask the user to
+authorize that specific command. This does not start a cooldown. Read missions
+can fall back. Inspect the workspace before retrying a started write.
+
 Remove any temporary mission file you created after the call.
 
 ## 2. Warm Cache vs. Multi-Turn Tool Loops

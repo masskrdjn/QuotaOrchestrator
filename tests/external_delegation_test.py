@@ -117,12 +117,80 @@ class ExternalDelegation(unittest.TestCase):
                         self.assertFalse(Path(args[args.index("--prompt-file") + 1]).parent.exists())
                         self.assertEqual(captured["stdin"], "")
                     elif provider == "agy":
-                        self.assertIn("--disable-slash-commands", args)
+                        self.assertNotIn("--disable-slash-commands", args)
                         self.assertIn("--print-timeout=5s", args)
-                        self.assertIn(f"--print={prompt}", args)
+                        self.assertIn(f"--print=Mission:\n{prompt}", args)
                         self.assertEqual(captured["stdin"], "")
                     if provider != "agy":
                         self.assertFalse(any(prompt in arg for arg in args))
+
+    def test_agy_modes_control_simulated_file_edit(self):
+        target = Path(self._health_dir.name) / "probe.txt"
+        target.write_text("original")
+
+        def simulate_edit(cmd, **kwargs):
+            self.assertIn("--sandbox", cmd)
+            self.assertNotIn("--dangerously-skip-permissions", cmd)
+            mode = cmd[cmd.index("--mode") + 1]
+            warning = ""
+            if "--disable-slash-commands" in cmd:
+                warning = f"warning: --mode {mode} has no effect while slash command expansion is disabled."
+                mode = None
+            if mode != "plan":
+                target.write_text("edited")
+            return subprocess.CompletedProcess(cmd, 0, "done", warning)
+
+        with patch.dict(delegate.__globals__, executable_command=lambda name: [name]), patch(
+            "subprocess.run", side_effect=simulate_edit,
+        ):
+            for mode, expected in (("read", "original"), ("write", "edited")):
+                with self.subTest(mode=mode):
+                    result = delegate("agy", "Edit probe.txt", mode=mode)
+                    self.assertEqual(target.read_text(), expected)
+                    self.assertEqual(result["status"], "ok")
+
+    def test_agy_ignored_mode_rejects_even_nonempty_output(self):
+        for mode, flag in (("read", "plan"), ("write", "accept-edits")):
+            warning = f"warning: --mode {flag} has no effect while slash command expansion is disabled."
+            with self.subTest(mode=mode), patch.dict(delegate.__globals__, executable_command=lambda name: [name]), patch(
+                "subprocess.run", return_value=subprocess.CompletedProcess(["agy"], 0, "done", warning),
+            ):
+                result = delegate("agy", "mission", mode=mode)
+                self.assertEqual(result["status"], "failed")
+                self.assertEqual(result["stderr"], warning)
+
+    def test_agy_headless_denial(self):
+        denial = ('jetski: no output produced — a tool required the "command" permission '
+                  'that headless mode cannot prompt for, so it was auto-denied.')
+        stderr = denial + " Alternatively, re-run with --dangerously-skip-permissions."
+        denied = subprocess.CompletedProcess(["agy"], 0, "", stderr)
+        with patch.dict(delegate.__globals__, executable_command=lambda name: [name]), patch(
+            "subprocess.run", return_value=denied,
+        ) as run:
+            result = delegate("agy", "git status")
+            self.assertEqual(result["status"], "permission_denied")
+            self.assertEqual(result["stderr"], denial)
+            self.assertIn("permissions.allow", result["error"])
+            self.assertNotIn("cooldown_seconds", result)
+            self.assertFalse(self._health_file.exists())
+            write = delegate("agy", "edit", mode="write", fallbacks=["claude"])
+            self.assertTrue(write["workspace_uncertain"])
+            self.assertEqual(run.call_count, 2)
+            run.side_effect = [denied, subprocess.CompletedProcess(["claude"], 0, "ok", "")]
+            read = delegate("agy", "git status", fallbacks=["claude"])
+            self.assertTrue(read["fallback_used"])
+            self.assertEqual(read["attempts"][0]["stderr"], denial)
+            self.assertEqual(read["attempts"][0]["status"], "permission_denied")
+
+    def test_empty_response_includes_bounded_stderr(self):
+        for provider in ("agy", "claude", "codex", "grok"):
+            stderr = "x" * 2500 + "diagnostic"
+            with self.subTest(provider=provider), patch.dict(delegate.__globals__, executable_command=lambda name: [name]), patch(
+                "subprocess.run", return_value=subprocess.CompletedProcess([provider], 0, "  ", stderr),
+            ):
+                result = delegate(provider, "mission")
+                self.assertEqual(result["status"], "failed")
+                self.assertEqual(result["stderr"], stderr[-2000:])
 
     def test_write_mode_flags_for_all_providers(self):
         with tempfile.TemporaryDirectory() as directory:
