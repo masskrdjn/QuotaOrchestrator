@@ -7,7 +7,7 @@ See [CHANGELOG.md](CHANGELOG.md) for changes.
 See the [plugin diagrams in French](docs/diagrams/README.md) for routing decisions, native integrations, and external delegation.
 
 > [!IMPORTANT]
-> Current plugin version: **0.17.1**.
+> Current plugin version: **0.17.2**.
 >
 > One repository, three native integrations: **Codex** (OpenAI), **Claude Code** (Anthropic), and **Google Antigravity** (Google Gemini).
 
@@ -143,8 +143,10 @@ running. When a fallback executes, the JSON response reports `fallback_used`,
 `requested`, and `attempts` so the primary agent always discloses the actual
 CLI, model, and effort used. With `agy`, specify effort through a suffixed
 model ID or through `--effort` with a base model ID. The default timeout is
-120 seconds, with one additional second for `agy` to exit; timeouts never
-trigger fallback retries. Codex and Claude Code receive the mission on stdin,
+600 seconds (size `--timeout` generously — e.g. 300s+ for targeted reviews,
+600s for deep audits or high-effort reasoning, 900s+ for write-mode builds —
+and keep the host shell timeout larger than `--timeout`), with one additional
+second for `agy` to exit; timeouts never trigger fallback retries. Codex and Claude Code receive the mission on stdin,
 Grok reads a temporary UTF-8 file, and Antigravity receives it as a process
 argument in text mode. The target's permissions apply.
 

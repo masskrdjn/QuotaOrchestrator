@@ -15,6 +15,7 @@ import time
 
 
 DEFAULT_HEALTH_PATH = Path.home() / ".quota-orchestrator" / "cli-health.json"
+DEFAULT_TIMEOUT = 600
 COOLDOWN_SECONDS = {
     "quota_exhausted": 3600,        # 1 hour (provider)
     "model_quota_exhausted": 3600,  # 1 hour (provider:model)
@@ -563,7 +564,7 @@ def delegate(
     mission,
     model=None,
     effort=None,
-    timeout=120,
+    timeout=DEFAULT_TIMEOUT,
     *,
     mode="read",
     fallbacks=(),
@@ -794,7 +795,12 @@ def main():
     )
     parser.add_argument("--candidates", choices=PROVIDERS, metavar="HOST",
                         help="List other installed CLIs outside provider cooldowns without contacting them")
-    parser.add_argument("--timeout", type=int, default=120, help="Timeout in seconds")
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=DEFAULT_TIMEOUT,
+        help="Timeout in seconds (default: 600; use generous values such as 600-900+ for multi-turn audits, high/xhigh/max reasoning, or write-mode builds)",
+    )
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")

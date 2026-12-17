@@ -432,7 +432,7 @@ class ExternalDelegation(unittest.TestCase):
         ) as stdout, patch.dict(main.__globals__, list_models=mocked):
             self.assertEqual(main(), 0)
             self.assertEqual(json.loads(stdout.getvalue()), expected)
-            mocked.assert_called_once_with("agy", 120)
+            mocked.assert_called_once_with("agy", 600)
 
     def test_main_accepts_utf8_bom(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -446,7 +446,7 @@ class ExternalDelegation(unittest.TestCase):
             ):
                 self.assertEqual(main(), 0)
                 self.assertEqual(json.loads(stdout.getvalue()), expected)
-            run.assert_called_once_with("grok", "Entrée", None, None, 120)
+            run.assert_called_once_with("grok", "Entrée", None, None, 600)
 
     def test_classify_failure_is_generic(self):
         self.assertEqual(classify_failure("failed", "Error 429: rate limit exceeded", exit_code=1), ("quota_exhausted", "provider"))
@@ -805,6 +805,19 @@ class ExternalDelegation(unittest.TestCase):
         active = get_health_status(now=2_000_000_010)["active_cooldowns"]
         self.assertIn("grok", active)
         self.assertEqual(active["grok"]["reason"], "auth_required")
+
+    def test_external_delegation_skills_document_generous_timeouts(self):
+        root = SCRIPT.parents[3]
+        for rel in (
+            "skills/external-delegation/SKILL.md",
+            "plugins/quota-orchestrator/codex-skills/external-delegation/SKILL.md",
+            "plugins/quota-orchestrator/claude/.claude/skills/external-delegation/SKILL.md",
+        ):
+            text = (root / rel).read_text(encoding="utf-8")
+            with self.subTest(skill=rel):
+                self.assertIn("--timeout <SECONDS>` (default `600`)", text)
+                self.assertIn("generous timeout", text)
+                self.assertIn("900", text)
 
 
 if __name__ == "__main__":

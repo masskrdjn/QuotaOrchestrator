@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.17.1**.
+> Version actuelle du plugin : **0.17.2**.
 >
 > Un seul dépôt, trois intégrations natives : **Codex** (OpenAI), **Claude Code** (Anthropic) et **Google Antigravity** (Google Gemini).
 
@@ -147,9 +147,12 @@ l'exécution. Lorsqu'un fallback prend le relais, la réponse JSON indique
 `fallback_used`, `requested` et `attempts` afin que l'agent principal déclare
 toujours le couple CLI/modèle/effort réellement exécuté. Avec `agy`, indiquez
 l'effort par un suffixe dans l'identifiant du modèle ou par `--effort` avec
-l'identifiant de base. Le délai par défaut est de 120 secondes, avec une
-seconde supplémentaire pour laisser `agy` s'arrêter ; un dépassement de délai
-ne déclenche jamais de relance sur les fallbacks. Codex et Claude Code
+l'identifiant de base. Le délai par défaut est de 600 secondes (dimensionner `--timeout` largement —
+par ex. 300 s+ pour une revue ciblée, 600 s pour un audit profond ou un effort
+élevé, 900 s+ pour une implémentation en mode `write` — et garder le délai du
+shell hôte supérieur à `--timeout`), avec une seconde supplémentaire pour
+laisser `agy` s'arrêter ; un dépassement de délai ne déclenche jamais de
+relance sur les fallbacks. Codex et Claude Code
 reçoivent la mission sur l'entrée standard, Grok lit un fichier UTF-8
 temporaire et Antigravity reçoit la mission en argument du processus en mode
 texte. Les permissions du CLI cible s'appliquent.

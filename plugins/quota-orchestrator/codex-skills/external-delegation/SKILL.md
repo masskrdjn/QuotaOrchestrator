@@ -39,7 +39,11 @@ Supported options:
 - Automatic CLI exclusion (cooldown cache): when any CLI fails due to exhausted quota/rate limits (1h cooldown), missing authentication (12h), free-tier/subscription restriction (24h), or a single model restricted on the current plan (24h, scoped to `provider:model`), `delegate_external.py` records it in `~/.quota-orchestrator/cli-health.json` and skips it automatically on subsequent calls until the cooldown expires or a call succeeds. Inspect with `--health`, clear with `--reset-health [provider]`, or bypass once with `--ignore-cooldown`.
 - `--check-models`: before invoking `agy` or `grok`, queries `agy models` or `grok models` to confirm the target model is exposed by the active subscription (for example, checking whether a paid `agy` account exposes `claude-opus-5-5-high` or `gemini-4-carbon-high` before running, and jumping immediately to the next `--fallback` if absent).
 - `--list-models`: prints the JSON list of models exposed by `agy` or `grok` for the current account and exits.
-- `--timeout <SECONDS>` (default `120`).
+- `--timeout <SECONDS>` (default `600`): **always set a generous timeout** so the target CLI has enough time to complete its cold start, multi-turn tool loop, reasoning, and verification without being cut off mid-work (a timeout stops the fallback chain immediately and leaves `write` mode in `workspace_uncertain`). Avoid tight values such as `60` or `120` for real missions:
+  - targeted `read` review or short check: at least `300`s (5 min);
+  - multi-component audit, deep review, `architect`/`strategist`, or `high`/`xhigh`/`max` reasoning effort: `600`s (10 min, default);
+  - substantial `write` implementation (`builder` with edits and tests) or massive context audit: `900`s (15 min) or more.
+  - Also keep the host shell / command runner timeout (when configurable) **strictly larger** than `--timeout`, or run the command asynchronously and wait for completion, so the host does not kill `delegate_external.py` prematurely.
 
 For headless `agy`, ask for file reads and searches. Do not request shell commands
 (including `git status`) unless an existing `permissions.allow` rule covers them.

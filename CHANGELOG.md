@@ -5,6 +5,21 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.17.2 — 2026-12-17
+
+- Augmentation du délai par défaut (`--timeout`) de
+  `plugins/quota-orchestrator/scripts/delegate_external.py` de `120` à `600`
+  secondes (10 minutes) afin d'éviter d'interrompre les CLI externes en plein
+  travail autonome.
+- Ajout de consignes explicites dans les trois copies du skill
+  `external-delegation` (`skills/external-delegation/SKILL.md`,
+  `plugins/quota-orchestrator/codex-skills/external-delegation/SKILL.md` et
+  `plugins/quota-orchestrator/claude/.claude/skills/external-delegation/SKILL.md`)
+  et dans les README pour dimensionner `--timeout` largement (≥ 300 s pour une
+  revue ciblée, 600 s pour un audit ou un effort élevé, 900 s+ pour un lot
+  `write` ou un audit massif) et conserver un délai de commande hôte supérieur
+  à `--timeout`.
+
 ## 0.17.1 — 2026-12-14
 
 - Suppression de l’option incompatible avec les modes `plan` et `accept-edits`
