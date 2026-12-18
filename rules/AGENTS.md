@@ -78,10 +78,12 @@ Antigravity expose deux mécanismes complémentaires :
   - `architect` (`pro`) : arbitrage structurant rare sur contexte déjà rassemblé.
 - **`swarm`** (et CLI `agy --model`) lorsque le choix précis du modèle Google et
   de son effort est requis :
-  - `gemini-3.8-flash-{low,medium,high}` (~0,75 / 3,75 $/MTok) : exécution rapide,
-    validations, triage volumineux.
-  - `gemini-4-hydrogen-{low,medium,high,xhigh}` (1,50 / 7,50 $/MTok) : code
-    courant bien spécifié, exploration, recherche structurée.
+  - Vérifier les identifiants dans `agy models` ou `swarm(action="models", all=true)`.
+  - `gemini-helium-{low,medium,high,xhigh}` (1,50 / 7,50 $/MTok) pour les lots
+    bornés. Choisir low pour valider, medium pour explorer ou chercher, high
+    pour corriger, xhigh si la difficulté le justifie et les tests sont fiables.
+  - `gemini-4-hydrogen-{low,medium,high,xhigh}` en repli si Helium est absent
+    et que le lot reste à sa portée. En cas d’ambiguïté, revenir à la racine.
   - `gemini-4-neon-{low,medium,high,xhigh}` (3,00 / 15,00 $/MTok) : ingénierie
     complexe, raisonnement rapide, intégration multi-fichiers.
   - `gemini-4-carbon-{low,medium,high}` (4,00 / 20,00 $/MTok, quota hebdomadaire

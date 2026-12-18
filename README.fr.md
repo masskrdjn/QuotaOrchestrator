@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.17.2**.
+> Version actuelle du plugin : **0.18.0**.
 >
 > Un seul dépôt, trois intégrations natives : **Codex** (OpenAI), **Claude Code** (Anthropic) et **Google Antigravity** (Google Gemini).
 
@@ -19,7 +19,7 @@ QuotaOrchestrator fournit des plugins de routage sélectif multi-modèles pour *
 |---|---|---|---|---|
 | **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 profils standard + 2 variantes `_complex` facultatives | Réconciliation `SessionStart` + garde-fou `PreToolUse` | [Guide Codex](plugins/quota-orchestrator/codex/README.fr.md) ([EN](plugins/quota-orchestrator/codex/README.md)) |
 | **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 | 5 agents spécialisés (`scout`, `researcher`, `runner`, `builder`, `architect`) | Injection des règles `SessionStart` + hook d'identité observée `PostToolUse` | [Guide Claude Code](plugins/quota-orchestrator/claude/README.fr.md) ([EN](plugins/quota-orchestrator/claude/README.md)) |
-| **Google Antigravity** | Google Gemini 3.8 Flash, Gemini 4 Hydrogen, Neon, Carbon | 7 sous-agents natifs (`invoke_subagent`) + routage `swarm` / CLI | Garde-fou `PreToolUse` + vérificateur de mises à jour `SessionStart` (TTL 2 h) | [Guide Antigravity](.antigravity-plugin/README.fr.md) ([EN](.antigravity-plugin/README.md)) |
+| **Google Antigravity** | Google Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon | 7 sous-agents natifs (`invoke_subagent`) + routage `swarm` / CLI | Garde-fou `PreToolUse` + vérificateur de mises à jour `SessionStart` (TTL 2 h) | [Guide Antigravity](.antigravity-plugin/README.fr.md) ([EN](.antigravity-plugin/README.md)) |
 
 ## Démarrage rapide
 
@@ -85,10 +85,10 @@ Règles fondamentales :
 | Rôle | Responsabilité | Codex (secours) | Claude Code | Google Antigravity (`invoke_subagent` / `swarm`) |
 |---|---|---|---|---|
 | **Principal** | Triage, décisions, intégration, petites tâches locales | Choisi par l'utilisateur | `opus` (`xhigh`) | Choisi par l'utilisateur (typiquement `gemini-4-neon-*`) |
-| `runner` | Suites de validation longues, matrices de tests, lots mécaniques | `gpt-6-luna` (`high`) | `claude-haiku-5-5` (`medium`) | `flash_lite` / `gemini-3.8-flash-*` |
-| `scout` | Exploration en lecture seule du code et des logs (`chemin:ligne`) | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-4-hydrogen-*` |
-| `researcher` | Recherche documentaire et web multi-sources | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-4-hydrogen-*` |
-| `builder_luna` / `builder-flash` | Implémentation substantielle entièrement spécifiée et testable | `gpt-6-luna` (`max`) | — (utiliser `builder`) | `flash` / `gemini-4-hydrogen-*` |
+| `runner` | Suites de validation longues, matrices de tests, lots mécaniques | `gpt-6-luna` (`high`) | `claude-haiku-5-5` (`medium`) | `flash_lite` / `gemini-helium-low` |
+| `scout` | Exploration en lecture seule du code et des logs (`chemin:ligne`) | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-helium-*` |
+| `researcher` | Recherche documentaire et web multi-sources | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-helium-*` |
+| `builder_luna` / `builder-flash` | Implémentation substantielle entièrement spécifiée et testable | `gpt-6-luna` (`max`) | — (utiliser `builder`) | `flash` / `gemini-helium-*` |
 | `builder` | Implémentation exigeant conception, arbitrage ou intégration délicate | `gpt-6.2-sol` (`high`) | `sonnet` (`high`, escalade `opus`) | `pro` / `gemini-4-neon-*` |
 | `strategist` | Cadrage complexe, découpage et spécification en lecture seule | `gpt-6.2-sol` (`medium`) | — | `pro` / `gemini-4-neon-*` |
 | `architect` | Rares décisions d'architecture sur contexte déjà rassemblé | `gpt-6.3-astra` (`low`) | `opus` (`xhigh`) ou `fable` (sur accès confirmé) | `pro` / `gemini-4-carbon-*` |

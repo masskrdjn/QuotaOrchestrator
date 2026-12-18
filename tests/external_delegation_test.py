@@ -295,6 +295,35 @@ class ExternalDelegation(unittest.TestCase):
                 self.assertEqual(grok_listing["status"], "ok")
                 self.assertEqual(grok_listing["models"], ["grok-4.7"])
 
+    def test_helium_routes_only_to_listed_efforts_with_explicit_fallback(self):
+        fallback = "gemini-4-hydrogen-medium"
+        for effort in ("low", "medium", "high", "xhigh"):
+            target = f"gemini-helium-{effort}"
+            for available in (True, False):
+                with self.subTest(target=target, available=available):
+                    listing = f"{fallback}\tGemini 4 Hydrogen (Medium)\n"
+                    if available:
+                        listing += f"{target}\tGemini Helium ({effort})\n"
+                    missions = []
+
+                    def fake_run(cmd, **kwargs):
+                        if cmd == ["agy", "models"]:
+                            return subprocess.CompletedProcess(cmd, 0, listing, "")
+                        missions.append(cmd)
+                        return subprocess.CompletedProcess(cmd, 0, "done", "")
+
+                    with patch.dict(delegate.__globals__, executable_command=lambda p: [p]), patch(
+                        "subprocess.run", side_effect=fake_run,
+                    ):
+                        result = delegate(
+                            "agy", "inspect", target, None, 5, check_models=True,
+                            fallbacks=[f"agy:{fallback}"],
+                        )
+                    self.assertEqual(result["status"], "ok", result)
+                    self.assertEqual(len(missions), 1)
+                    self.assertIn(f"--model={target if available else fallback}", missions[0])
+                    self.assertEqual(result.get("fallback_used", False), not available)
+
     def test_ordered_fallback_chain_and_paid_agy_bridge_detection(self):
         # Free agy account without claude-opus-5-5-high falls back to codex:gpt-6.2-sol:xhigh.
         free_agy_models = "gemini-4-hydrogen-high\tGemini 4 Hydrogen (High)\n"

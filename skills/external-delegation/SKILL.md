@@ -72,12 +72,18 @@ Remove any temporary mission file you created after the call.
 | `claude` | `sonnet` (`claude-sonnet-5-5`) | `low`, `medium`, `high`, `xhigh` | $2.00 / $10.00 *(cache $0.10)* | 1M max | Reliable fact extraction (`scout`/`researcher` at `medium`) and multi-file coding (`builder` at `high`). |
 | `claude` | `opus` (`claude-opus-5-5`) | `medium`, `high`, `xhigh` | $4.00 / $20.00 *(cache $0.20)* | 1M max | Top *PR-ready* patch quality, cross-cutting refactors, and critical security/code reviews (`high`/`xhigh`). |
 | `claude` | `claude-fable-5-2` (`fable`) | `xhigh` | $8.00 / $40.00 *(cache $0.20)* | 1M max (128k out) | Frontier algorithmic/scientific reasoning (~174 ECI). Requires 30-day retention (**unavailable under ZDR**) and explicit extra-credit consent. |
-| `agy` | `gemini-3.8-flash` | `low`, `medium`, `high` | ~$0.75 / $3.75 | Shared 5h pool | Fast triage and mechanical checks. |
-| `agy` | `gemini-4-hydrogen` | `low`, `medium`, `high`, `xhigh` | $1.50 / $7.50 *(cache ~$0.075)* | Shared 5h pool | Fast exploration, structured research, well-specified code, and high-speed counter-analysis. |
+| `agy` | `gemini-helium` | `low`, `medium`, `high`, `xhigh` | $1.50 / $7.50 | 1M context | Mechanical checks (low), exploration and research (medium), targeted fixes (high), difficult bounded work with reliable tests (xhigh). |
+| `agy` | `gemini-4-hydrogen` | `low`, `medium`, `high`, `xhigh` | $1.50 / $7.50 *(cache ~$0.075)* | Shared 5h pool | Fallback for scoped work when Helium is unavailable. |
 | `agy` | `gemini-4-neon` | `low`, `medium`, `high`, `xhigh` | $3.00 / $15.00 *(cache ~$0.15)* | **1M+ stable** | Full-repository ingestion (> 250k–1M tokens) and multi-language CLI engineering without 200k/272k price cliffs. |
-| `agy` | `gemini-4-carbon` | `low`, `medium`, `high` | $4.00 / $20.00 *(intro $2.00 / $10.00 through 2026-11-30; 95% cache)* | **Dedicated weekly pool** | Long-horizon synthesis and rare architectural arbitration (`architect`). |
+| `agy` | `gemini-4-carbon` | `low`, `medium`, `high` | $4.00 / $20.00 *(95% cache)* | **Dedicated weekly pool** | Long-horizon synthesis and rare architectural arbitration (`architect`). |
 | `agy` *(paid bridge)* | `claude-sonnet-5-5-{low,medium,high}`<br>`claude-opus-5-5-{low,medium,high}` | Suffixed (`low`, `medium`, `high`) | Paid Antigravity subscription | Account-dependent | Hosted Claude models inside `agy`. Always pass `--check-models` so free/unsupported `agy` accounts fall back cleanly. |
 | `grok` | `grok-4.7` *(default)*<br>`grok-build-0.1` *(API)* | `low`, `medium`, `high`, `xhigh` | $2.00 / $6.00 *(4.7 < 200k)*<br>$1.00 / $2.00 *(build-0.1)* | **≥ 200k** (×2: $4.00 / $12.00) | High output speed (tokens/s) and low output cost below 200k. **Free tier limitation**: on a free `grok` account, high reasoning efforts and large prompts fail or exhaust quota immediately — treat as `free_restricted` and route to fallbacks by default. |
+
+[Google’s Helium announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/) (2026-12-18) reports coding gains over Hydrogen.
+Local savings and account quotas are unverified. Use the exact ID returned by `agy models`.
+For scoped research, use `--model gemini-helium-medium --check-models` and, if authorized,
+`--fallback agy:gemini-4-hydrogen-medium`. The API’s `minimal` effort was absent from the CLI.
+Keep ambiguous integration work on Neon or the host root.
 
 ## 4. Cross-CLI Routing & Fallback Matrix
 
@@ -89,10 +95,10 @@ When a primary model is unavailable (no Fable access on Claude, free-tier Grok a
 | **Standard architectural second opinion (`architect`)** | `read` | Cross-family: `codex:gpt-6.3-astra:low` ↔ `agy:gemini-4-carbon-medium` | `claude:opus:xhigh` | `agy:claude-opus-5-5-high` *(with `--check-models`)* | `codex:gpt-6.2-sol:xhigh` *or* `agy:gemini-4-neon-xhigh` |
 | **Critical code/security review & anti-*Hiding Failures*** | `read` | `claude:opus:high` | `agy:claude-opus-5-5-high` *(with `--check-models`)* *or* `claude:sonnet:xhigh` | `agy:gemini-4-neon-high` | `codex:gpt-6.2-sol:xhigh` |
 | **Logical framing & decomposition (`strategist`)** | `read` | `codex:gpt-6.2-sol:medium` *(or `high`)* | `agy:gemini-4-neon-medium` *(preferred if > 250k tokens)* | `claude:sonnet:high` | `codex:gpt-6-luna:max` |
-| **Fast counter-opinion / Red-team (< 200k tokens)** | `read` | `grok:grok-4.7:medium` *(paid/API Grok only)* | `agy:gemini-4-hydrogen-high` | `codex:gpt-6-luna:xhigh` | `claude:sonnet:medium` |
-| **Massive context audit (> 250k–1M tokens)** | `read` | `agy:gemini-4-neon-high` | `agy:gemini-4-hydrogen-high` | `claude:sonnet:medium` | Host `scout` in < 60 KB chunks |
-| **Complex cross-CLI implementation (`builder`)** | `write` | `claude:sonnet:high` *or* `codex:gpt-6.2-sol:high` | `agy:claude-sonnet-5-5-high` *(with `--check-models`)* *or* `agy:gemini-4-neon-high` | `codex:gpt-6-luna:max` *or* `agy:gemini-4-hydrogen-xhigh` *(on frozen contract)* | Host native `builder` |
-| **Clear documentation (`writer`) & UI analysis** | `read` / `write` | `codex:gpt-6.1-terra:medium` *(or `high`)* | `claude:sonnet:medium` *(writing)* / `agy:gemini-4-hydrogen-medium` *(UI)* | `codex:gpt-6-luna:high` | Host root |
+| **Fast counter-opinion / Red-team (< 200k tokens)** | `read` | `grok:grok-4.7:medium` *(paid/API Grok only)* | `agy:gemini-helium-high` | `codex:gpt-6-luna:xhigh` | `claude:sonnet:medium` |
+| **Massive context audit (> 250k–1M tokens)** | `read` | `agy:gemini-4-neon-high` | `agy:gemini-helium-high` | `claude:sonnet:medium` | Host `scout` in < 60 KB chunks |
+| **Complex cross-CLI implementation (`builder`)** | `write` | `claude:sonnet:high` *or* `codex:gpt-6.2-sol:high` | `agy:claude-sonnet-5-5-high` *(with `--check-models`)* *or* `agy:gemini-4-neon-high` | `codex:gpt-6-luna:max` *or* `agy:gemini-helium-xhigh` *(on frozen contract)* | Host native `builder` |
+| **Clear documentation (`writer`) & UI analysis** | `read` / `write` | `codex:gpt-6.1-terra:medium` *(or `high`)* | `claude:sonnet:medium` *(writing)* / `agy:gemini-helium-medium` *(UI)* | `codex:gpt-6-luna:high` | Host root |
 
 Example command with ordered fallbacks and model availability check:
 

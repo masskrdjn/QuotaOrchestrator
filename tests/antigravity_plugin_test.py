@@ -207,6 +207,18 @@ class AntigravityDelegationGuardTest(unittest.TestCase):
                 })
                 self.assertEqual(res["decision"], "deny")
 
+    def test_helium_display_names_match_exact_effort(self):
+        for effort in ("Low", "Medium", "High", "XHigh"):
+            with self.subTest(effort=effort):
+                args = {"action": "add", "model": f"Gemini Helium ({effort})"}
+                event = {
+                    "modelName": f"gemini-helium-{effort.lower()}",
+                    "toolCall": {"name": "swarm", "args": args},
+                }
+                self.assertEqual(self.guard.evaluate(event)["decision"], "deny")
+                args["model"] = "gemini-helium-high" if effort == "Low" else "gemini-helium-low"
+                self.assertEqual(self.guard.evaluate(event)["decision"], "allow")
+
     def test_swarm_allows_different_model_and_non_add_actions(self):
         for args in [
             {"action": "add", "name": "worker-1", "model": "gemini-4-hydrogen-medium"},

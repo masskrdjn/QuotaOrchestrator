@@ -7,7 +7,7 @@ See [CHANGELOG.md](CHANGELOG.md) for changes.
 See the [plugin diagrams in French](docs/diagrams/README.md) for routing decisions, native integrations, and external delegation.
 
 > [!IMPORTANT]
-> Current plugin version: **0.17.2**.
+> Current plugin version: **0.18.0**.
 >
 > One repository, three native integrations: **Codex** (OpenAI), **Claude Code** (Anthropic), and **Google Antigravity** (Google Gemini).
 
@@ -19,7 +19,7 @@ QuotaOrchestrator provides selective multi-model routing plugins for **Codex**, 
 |---|---|---|---|---|
 | **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 standard profiles + 2 optional `_complex` variants | `SessionStart` profile reconciliation + `PreToolUse` delegation guard | [Codex guide](plugins/quota-orchestrator/codex/README.md) ([FR](plugins/quota-orchestrator/codex/README.fr.md)) |
 | **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 | 5 specialized agents (`scout`, `researcher`, `runner`, `builder`, `architect`) | `SessionStart` rule injection + `PostToolUse` observed-identity hook | [Claude Code guide](plugins/quota-orchestrator/claude/README.md) ([FR](plugins/quota-orchestrator/claude/README.fr.md)) |
-| **Google Antigravity** | Google Gemini 3.8 Flash, Gemini 4 Hydrogen, Neon, Carbon | 7 native subagents (`invoke_subagent`) + `swarm` / CLI model routing | `PreToolUse` delegation guard + `SessionStart` update checker (2h TTL) | [Antigravity guide](.antigravity-plugin/README.md) ([FR](.antigravity-plugin/README.fr.md)) |
+| **Google Antigravity** | Google Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon | 7 native subagents (`invoke_subagent`) + `swarm` / CLI model routing | `PreToolUse` delegation guard + `SessionStart` update checker (2h TTL) | [Antigravity guide](.antigravity-plugin/README.md) ([FR](.antigravity-plugin/README.fr.md)) |
 
 ## Quick start
 
@@ -85,10 +85,10 @@ Core rules:
 | Role | Responsibility | Codex (fallback) | Claude Code | Google Antigravity (`invoke_subagent` / `swarm`) |
 |---|---|---|---|---|
 | **Primary** | Triage, decisions, integration, small local tasks | User-selected | `opus` (`xhigh`) | User-selected (typically `gemini-4-neon-*`) |
-| `runner` | Long validation suites, test matrices, mechanical batches | `gpt-6-luna` (`high`) | `claude-haiku-5-5` (`medium`) | `flash_lite` / `gemini-3.8-flash-*` |
-| `scout` | Read-only codebase & log exploration with `path:line` evidence | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-4-hydrogen-*` |
-| `researcher` | Multi-source external web & documentation research | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-4-hydrogen-*` |
-| `builder_luna` / `builder-flash` | Substantial, fully specified, reliably testable implementation | `gpt-6-luna` (`max`) | — (use `builder`) | `flash` / `gemini-4-hydrogen-*` |
+| `runner` | Long validation suites, test matrices, mechanical batches | `gpt-6-luna` (`high`) | `claude-haiku-5-5` (`medium`) | `flash_lite` / `gemini-helium-low` |
+| `scout` | Read-only codebase & log exploration with `path:line` evidence | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-helium-*` |
+| `researcher` | Multi-source external web & documentation research | `gpt-6-luna` (`high`) | `sonnet` (`medium`) | `flash` / `gemini-helium-*` |
+| `builder_luna` / `builder-flash` | Substantial, fully specified, reliably testable implementation | `gpt-6-luna` (`max`) | — (use `builder`) | `flash` / `gemini-helium-*` |
 | `builder` | Implementation requiring design, tradeoffs, or delicate integration | `gpt-6.2-sol` (`high`) | `sonnet` (`high`, escalate to `opus`) | `pro` / `gemini-4-neon-*` |
 | `strategist` | Read-only complex framing, decomposition, and specification | `gpt-6.2-sol` (`medium`) | — | `pro` / `gemini-4-neon-*` |
 | `architect` | Rare, bounded architectural decisions on an assembled brief | `gpt-6.3-astra` (`low`) | `opus` (`xhigh`) or `fable` (on confirmed access) | `pro` / `gemini-4-carbon-*` |

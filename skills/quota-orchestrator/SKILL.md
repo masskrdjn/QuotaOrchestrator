@@ -2,7 +2,7 @@
 name: quota-orchestrator
 description: >-
   Protocole complet de routage multi-modèles Google Gemini dans Antigravity :
-  choisir un modèle et un effort précis dans swarm/CLI (Gemini 3.8 Flash,
+  choisir un modèle et un effort précis dans swarm/CLI (Gemini Helium,
   Gemini 4 Hydrogen, Neon, Carbon), arbitrer une escalade architect ou
   strategist, organiser une revue indépendante ou évaluer le coût complet.
   Ne pas charger pour une tâche locale ni dans un sous-agent déjà mandaté.
@@ -69,23 +69,25 @@ politique d'exécution et leur liste d'outils :
 
 ### 2. Modèles et efforts exacts (`swarm` et CLI `agy --model`)
 
-Pour un travail multi-pistes dans `swarm` (ou un lancement `agy --model`),
-Antigravity expose les modèles Google avec leurs niveaux d'effort explicites
-(vérifiés par `agy models` et `swarm(action="models", all=true)` le 2026-11-24) :
+Le 18 décembre 2026, `agy models` proposait les identifiants ci-dessous sur
+le compte vérifié. Confirmer chaque choix sur la surface utilisée avec
+`agy models` ou `swarm(action="models", all=true)`. Conserver le modèle racine
+choisi par l’utilisateur. Les paliers natifs ne garantissent aucun ID précis.
 
 | Modèle Google | Identifiants Antigravity | Tarifs API indicatifs ($/1M entrée / sortie) | Pool de quota observé | Candidature projet |
 |---|---|---|---|---|
-| **Gemini 3.8 Flash** | `gemini-3.8-flash-{low,medium,high}` | ~0,75 / 3,75 *(tarif introductif)* | Pool 5 h partagé | Validations, triage volumineux, tâches rapides à faible ambiguïté |
-| **Gemini 4 Hydrogen** | `gemini-4-hydrogen-{low,medium,high,xhigh}` | 1,50 / 7,50 *(cache lecture ~0,075)* | Pool 5 h partagé | Exploration, recherche structurée, implémentation bien spécifiée (`builder-flash`) |
+| **Gemini Helium** | `gemini-helium-{low,medium,high,xhigh}` | 1,50 / 7,50 | À vérifier selon le compte | Validation, exploration, recherche structurée, corrections ciblées |
+| **Gemini 4 Hydrogen** | `gemini-4-hydrogen-{low,medium,high,xhigh}` | 1,50 / 7,50 | Pool 5 h partagé | Repli si Helium est absent et la tâche reste vérifiable |
 | **Gemini 4 Neon** | `gemini-4-neon-{low,medium,high,xhigh}` | 3,00 / 15,00 *(cache lecture ~0,15)* | Pool 5 h partagé | Racine par défaut, ingénierie complexe, intégration multi-fichiers (`builder`, `strategist`) |
-| **Gemini 4 Carbon** | `gemini-4-carbon-{low,medium,high}` | 4,00 / 20,00 *(introductif 2,00 / 10,00 jusqu'au 2026-11-30 ; cache -95 %)* | **Pool hebdomadaire dédié** | Raisonnement profond longue portée, arbitrage `architect` rare |
+| **Gemini 4 Carbon** | `gemini-4-carbon-{low,medium,high}` | 4,00 / 20,00 *(cache -95 %)* | **Pool hebdomadaire dédié** | Raisonnement profond longue portée, arbitrage `architect` rare |
 
-> **Sources et date (2026-11-24)** : tarifs indicatifs issus de la documentation
-> publique Google AI / Gemini API (Gemini 4 Hydrogen, Neon, Carbon et Gemini 3.8
-> Flash) et disponibilité runtime vérifiée sur `agy models`. Les niveaux d'effort
-> ne sont pas équivalents entre familles : `hydrogen-xhigh` n'équivaut pas à
-> `neon-medium`, ni `neon-xhigh` à `carbon-low`. Toujours vérifier la disponibilité
-> effective dans la session courante via `swarm(action="models", all=true)`.
+[Google](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/) annonce un contexte de 1 million de tokens et des gains sur
+Hydrogen pour le code et les appels d’outils. Le tarif unitaire est comparable.
+Mesurer le coût complet, reprises comprises, avant de conclure à une économie.
+L’effort API `minimal` et Gemini 3.8 Flash étaient absents du catalogue CLI.
+Ne pas déduire une équivalence d’effort entre familles. Si Helium est absent,
+choisir Hydrogen disponible pour un contrat clair. Si les preuves se contredisent,
+remonter à la racine ou à Neon au lieu de répéter la tâche sur Hydrogen.
 
 ---
 
@@ -97,9 +99,9 @@ contradictions, difficulté de validation, coût d'une erreur), puis comparer le
 
 | Difficulté et preuves | Candidats `invoke_subagent` | Candidats `swarm` / CLI | Validation et signal de requalification |
 |---|---|---|---|
-| Contrat explicite, faible ambiguïté, validation directe | Rester à la racine ; `runner` (`flash_lite`) si validation longue | `gemini-3.8-flash-medium`, `gemini-4-hydrogen-low/medium` | Vérification directe. Petites tâches restent à la racine. |
-| Lot multi-fichiers spécifié, jugement limité | `scout` / `researcher` / `builder-flash` (`flash`) | `gemini-4-hydrogen-medium/high` | Contrôler les interactions ; remonter toute ambiguïté décisive. |
-| Interactions non triviales, invariants subtils, hypothèses concurrentes | `builder` / `strategist` (`pro`) ou racine | `gemini-4-neon-medium/high`, `gemini-4-hydrogen-xhigh` si capacité suffisante | Valider les invariants ; escalader si la capacité limite le résultat. |
+| Contrat explicite, faible ambiguïté, validation directe | Rester à la racine ; `runner` (`flash_lite`) si validation longue | `gemini-helium-low` | Vérification directe. Petites tâches restent à la racine. |
+| Lot multi-fichiers spécifié, jugement limité | `scout` / `researcher` / `builder-flash` (`flash`) | `gemini-helium-medium` (recherche), `gemini-helium-high` (code) | Contrôler les interactions ; remonter toute ambiguïté décisive. |
+| Interactions non triviales, invariants subtils, hypothèses concurrentes | `builder` / `strategist` (`pro`) ou racine | `gemini-4-neon-medium/high`, `gemini-helium-xhigh` uniquement si contrat borné et tests fiables | Valider les invariants ; escalader si la capacité limite le résultat. |
 | Preuves contradictoires, synthèse délicate, validation indirecte | Racine ou `strategist` (`pro`) | `gemini-4-neon-high/xhigh`, `gemini-4-carbon-medium` | Préserver les réserves ; ne jamais transformer une hypothèse en fait. |
 | Décision structurante coûteuse à corriger, contradiction persistante | `architect` (`pro`) | `gemini-4-carbon-medium/high` | Enveloppe bornée, aucune exploration ni écriture par `architect`. |
 

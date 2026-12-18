@@ -110,7 +110,7 @@ def check_swarm(args: dict[str, Any], parent_model: str) -> dict[str, Any]:
         return deny(
             "QuotaOrchestrator: swarm add refusé sans 'model' explicite "
             "(hériterait du même modèle et du même effort que la racine). "
-            "Spécifiez un modèle cible (ex. gemini-3.8-flash-medium, gemini-4-hydrogen-high) "
+            "Spécifiez un modèle cible (ex. gemini-helium-medium, gemini-4-hydrogen-high) "
             "ou gardez le travail à la racine."
         )
 

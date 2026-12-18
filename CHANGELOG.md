@@ -5,6 +5,15 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.18.0 — 2026-12-18
+
+- Routage Antigravity et délégation externe depuis les trois hôtes vers Gemini
+  Helium pour les validations, recherches et corrections délimitées. Hydrogen
+  reste un repli explicite. Neon et Carbon conservent leurs rôles complexes.
+- Retrait de Gemini 3.8 Flash des recommandations, absent de `agy models` sur
+  le compte vérifié. Les sept profils natifs et le choix de la racine restent
+  inchangés. Le guide Antigravity distingue efforts CLI, tarifs API et quotas.
+
 ## 0.17.2 — 2026-12-17
 
 - Augmentation du délai par défaut (`--timeout`) de
