@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.19.0**.
+> Version actuelle du plugin : **0.19.1**.
 >
 > Quatre hôtes : **Codex**, **Claude Code**, **Google Antigravity** et **Mistral Vibe** (expérimental).
 
@@ -73,9 +73,17 @@ l’archive correspondante dans la GitHub Release et installe le plugin dans
 
 ```powershell
 $installer = Join-Path $env:TEMP 'install_vibe.py'
-Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.0/scripts/install_vibe.py' -OutFile $installer
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.1/scripts/install_vibe.py' -OutFile $installer
 python $installer
 Remove-Item $installer
+```
+
+Sous macOS / Linux :
+
+```sh
+installer="$(mktemp)"
+curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.1/scripts/install_vibe.py' -o "$installer"
+python "$installer" && rm -f "$installer"
 ```
 
 Pour une installation dans un projet, ajoutez `--plugins-dir .vibe/plugins`.
@@ -219,7 +227,12 @@ texte. Les permissions du CLI cible s'appliquent.
 ├── scripts/
 │   ├── check_delegation.py          # Garde-fou PreToolUse Antigravity
 │   ├── check_updates.py             # Vérificateur de mises à jour SessionStart (TTL 2 h)
-│   └── build_antigravity_bundle.py  # Empaqueteur .zip déterministe et vérificateur sha256
+│   ├── build_antigravity_bundle.py  # Empaqueteur .zip Antigravity déterministe et vérificateur sha256
+│   ├── build_vibe_bundle.py         # Empaqueteur .zip Vibe déterministe
+│   └── install_vibe.py              # Installateur autonome Mistral Vibe (release ou --local)
+├── vibe/                            # Plugin expérimental Mistral Vibe (hôte uniquement)
+│   ├── plugin.json                  # Manifeste Agent Plugins 1.0
+│   └── skills/route/SKILL.md        # Skill à la demande /quota-orchestrator:route
 ├── plugins/quota-orchestrator/      # Paquet plugin commun Codex et Claude Code
 │   ├── README.md                    # Résumé du paquet commun
 │   ├── .codex-plugin/plugin.json    # Manifeste plugin Codex
@@ -247,6 +260,7 @@ python test_install.py
 python test_reconcile.py
 agy plugin validate .
 python scripts/build_antigravity_bundle.py --check
+python scripts/build_vibe_bundle.py --check
 ```
 
 Pour les validations Claude Code (`claude plugin validate`, `test_plugin.py`, `test_agent_identity.py`, `test_extract_claude_jsonl.py`), voir la [section de validation Claude Code](plugins/quota-orchestrator/claude/README.fr.md#mettre-à-jour-et-valider-une-livraison). Pour les tests natifs du garde-fou Codex (`CODEX_GUARD_TEST_BINARY`), voir la [section plugin Codex](plugins/quota-orchestrator/codex/README.fr.md#installation-comme-plugin).

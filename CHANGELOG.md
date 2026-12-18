@@ -5,6 +5,25 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.19.1 — 2026-12-18
+
+- Correction de la description YAML des trois skills `external-delegation` :
+  Mistral Vibe est désormais indiqué comme hôte uniquement (et non cible de
+  délégation).
+- Empaquetage Vibe déterministe multiplateforme (`build_vibe_bundle.py`) :
+  normalisation CRLF → LF, droits `0o755` sur `scripts/delegate_external.py`,
+  et nettoyage des fins de ligne mixtes dans les fichiers Vibe.
+- Durcissement de `scripts/install_vibe.py` : validation stricte du format
+  `X.Y.Z`, rejet des entrées zip dupliquées, détection des fichiers
+  supplémentaires et liens symboliques dans une installation existante,
+  exclusion mutuelle `--archive` / `--local`, et normalisation LF cohérente
+  entre installation locale et archive de release.
+- Tests et documentation : suppression de l’écriture dans `dist/` pendant
+  `tests/vibe_plugin_test.py`, contrôle du nom Vibe et du tag d’installation
+  dans les README via `tests/distribution_test.py`, ajout de la commande
+  macOS/Linux, de l’arborescence Vibe et de `build_vibe_bundle.py --check`
+  dans les deux README, et mise à jour de `CONTRIBUTING.md` et `docs/diagrams/`.
+
 ## 0.19.0 — 2026-12-18
 
 - Plugin expérimental Mistral Vibe en tant qu’hôte. Le skill

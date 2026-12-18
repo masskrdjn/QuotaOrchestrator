@@ -1,11 +1,12 @@
 ---
 name: external-delegation
 description: >-
-  Orchestrate and delegate missions across installed Codex, Claude Code, Grok Build,
-  Antigravity, and Mistral Vibe hosts with capability matching, reasoning effort selection, bounded
-  read/write modes, and ordered fallbacks. / Orchestrer et déléguer des missions vers
-  les CLI Codex, Claude Code, Grok Build, Antigravity et Mistral Vibe installés, avec choix de
-  modèle/effort, modes lecture/écriture bornés et replis ordonnés.
+  Orchestrate and delegate missions to installed Codex, Claude Code, Grok Build,
+  and Antigravity CLIs (Mistral Vibe supported as host only) with capability matching,
+  reasoning effort selection, bounded read/write modes, and ordered fallbacks. /
+  Orchestrer et déléguer des missions vers les CLI Codex, Claude Code, Grok Build
+  et Antigravity installés (Mistral Vibe pris en charge comme hôte uniquement), avec
+  choix de modèle/effort, modes lecture/écriture bornés et replis ordonnés.
 ---
 
 # Multi-CLI External Delegation & Model Routing

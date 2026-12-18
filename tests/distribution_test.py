@@ -39,6 +39,7 @@ class Distribution(unittest.TestCase):
         self.assertEqual(codex['name'], codex_entry['name'])
         self.assertEqual(claude['name'], claude_entry['name'])
         self.assertEqual(antigravity['name'], codex['name'])
+        self.assertEqual(vibe['name'], codex['name'])
         self.assertEqual(codex['version'], claude['version'])
         self.assertEqual(codex['version'], antigravity['version'])
         self.assertEqual(codex['version'], vibe['version'])
@@ -71,6 +72,12 @@ class Distribution(unittest.TestCase):
             match = re.search(re.escape(label) + r'\s*:\s*\*\*([^*]+)\*\*', text)
             self.assertIsNotNone(match, filename)
             self.assertEqual(match[1], version, filename)
+            vibe_tags = re.findall(
+                r'raw\.githubusercontent\.com/masskrdjn/QuotaOrchestrator/v(\d+\.\d+\.\d+)/scripts/install_vibe\.py',
+                text,
+            )
+            self.assertTrue(vibe_tags, f'Missing versioned install_vibe.py URL in {filename}')
+            self.assertEqual(set(vibe_tags), {version}, filename)
         entries = re.findall(r'^## (\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}',
                              (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), re.MULTILINE)
         self.assertTrue(entries, 'Missing dated changelog entry')

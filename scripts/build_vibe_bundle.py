@@ -28,8 +28,10 @@ def archive_bytes():
         for relative, source in FILES:
             info = zipfile.ZipInfo(f"{PACKAGE}/{relative}", FIXED_ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, source.read_bytes())
+            mode = 0o755 if relative.startswith("scripts/") else 0o644
+            info.external_attr = (0o100000 | mode) << 16
+            content = source.read_bytes().replace(b"\r\n", b"\n")
+            archive.writestr(info, content)
     return version, memory.getvalue()
 
 

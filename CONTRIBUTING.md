@@ -34,9 +34,10 @@ La version du client simulé des tests natifs n'est pas la version du plugin.
 Distinguer « préparée localement », « commitée », « poussée » et « publiée ».
 Un numéro modifié ne prouve aucune étape suivante. En revanche, **chaque mise à
 jour poussée sur le dépôt doit toujours être publiée** : dès qu'une évolution
-est commitée et poussée, reconstruire le bundle Antigravity, créer et pousser le
-tag Git `vX.Y.Z`, puis publier la GitHub Release correspondante avec l'archive
-`dist/quota-orchestrator-antigravity-X.Y.Z.zip`. Un tag Git seul ne crée pas une
+est commitée et poussée, reconstruire les archives Antigravity et Vibe, créer
+et pousser le tag Git `vX.Y.Z`, puis publier la GitHub Release correspondante
+avec les archives `dist/quota-orchestrator-antigravity-X.Y.Z.zip` et
+`dist/quota-orchestrator-vibe-X.Y.Z.zip`. Un tag Git seul ne crée pas une
 GitHub Release ; créer et publier une release distincte pour chaque nouvelle
 version, sans jamais réutiliser une release ou un tag existant.
 
