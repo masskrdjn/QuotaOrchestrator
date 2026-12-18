@@ -7,11 +7,11 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.18.0**.
+> Version actuelle du plugin : **0.19.0**.
 >
-> Un seul dépôt, trois intégrations natives : **Codex** (OpenAI), **Claude Code** (Anthropic) et **Google Antigravity** (Google Gemini).
+> Quatre hôtes : **Codex**, **Claude Code**, **Google Antigravity** et **Mistral Vibe** (expérimental).
 
-QuotaOrchestrator fournit des plugins de routage sélectif multi-modèles pour **Codex**, **Claude Code** et **Google Antigravity**. Il délègue les travaux substantiels et bien cadrés à des agents spécialisés sur des paliers moins coûteux ou mieux adaptés à la tâche, lorsque la délégation préserve la qualité tout en réduisant le coût total ou le délai. L'agent principal reste responsable du triage, des décisions, de l'intégration et de la communication avec l'utilisateur.
+QuotaOrchestrator fournit des intégrations de routage sélectif multi-modèles pour **Codex**, **Claude Code**, **Google Antigravity** et **Mistral Vibe**. Il délègue les travaux substantiels et bien cadrés à des agents spécialisés sur des paliers moins coûteux ou mieux adaptés à la tâche, lorsque la délégation préserve la qualité tout en réduisant le coût total ou le délai. L'agent principal reste responsable du triage, des décisions, de l'intégration et de la communication avec l'utilisateur.
 
 ## Plateformes prises en charge
 
@@ -20,10 +20,11 @@ QuotaOrchestrator fournit des plugins de routage sélectif multi-modèles pour *
 | **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 profils standard + 2 variantes `_complex` facultatives | Réconciliation `SessionStart` + garde-fou `PreToolUse` | [Guide Codex](plugins/quota-orchestrator/codex/README.fr.md) ([EN](plugins/quota-orchestrator/codex/README.md)) |
 | **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 | 5 agents spécialisés (`scout`, `researcher`, `runner`, `builder`, `architect`) | Injection des règles `SessionStart` + hook d'identité observée `PostToolUse` | [Guide Claude Code](plugins/quota-orchestrator/claude/README.fr.md) ([EN](plugins/quota-orchestrator/claude/README.md)) |
 | **Google Antigravity** | Google Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon | 7 sous-agents natifs (`invoke_subagent`) + routage `swarm` / CLI | Garde-fou `PreToolUse` + vérificateur de mises à jour `SessionStart` (TTL 2 h) | [Guide Antigravity](.antigravity-plugin/README.fr.md) ([EN](.antigravity-plugin/README.md)) |
+| **Mistral Vibe** | Modèle actif | Skill de routage à la demande | Aucun hook | [Installation](#mistral-vibe) |
 
 ## Démarrage rapide
 
-Les trois plugins requièrent **Python 3.11+** disponible dans le `PATH` sous la commande `python` pour leurs hooks embarqués.
+Python 3.11+ doit être accessible via `python` pour les hooks et le script de délégation.
 
 ### Codex
 
@@ -63,9 +64,37 @@ agy plugin install https://github.com/masskrdjn/QuotaOrchestrator
 
 Pour empaqueter l'archive `.zip` de release ou valider le catalogue Antigravity, consultez le [guide Antigravity](.antigravity-plugin/README.fr.md).
 
+### Mistral Vibe
+
+Téléchargez l’installateur versionné depuis GitHub et exécutez-le. Il récupère
+l’archive correspondante dans la GitHub Release et installe le plugin dans
+`~/.vibe/plugins`. Si `VIBE_HOME` est défini, il utilise
+`$VIBE_HOME/plugins`.
+
+```powershell
+$installer = Join-Path $env:TEMP 'install_vibe.py'
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.0/scripts/install_vibe.py' -OutFile $installer
+python $installer
+Remove-Item $installer
+```
+
+Pour une installation dans un projet, ajoutez `--plugins-dir .vibe/plugins`.
+Depuis un clone local, exécutez `python scripts/install_vibe.py --local --plugins-dir .vibe/plugins`.
+
+Dans Vibe, lancez `/reload-plugins`, vérifiez `/plugins`, puis essayez
+`/quota-orchestrator:route Analyse les dépendances de ce projet`.
+Le [plugin Vibe](https://docs.mistral.ai/vibe/code/cli/plugins) expérimental
+conserve le modèle actif et peut proposer une mission en lecture à Codex,
+Claude Code, Grok ou Antigravity, si le CLI est installé et authentifié.
+Le routage repose sur les consignes du skill, sans hook de contrôle.
+
+**Vibe est uniquement hôte.** Lors d’un essai avec Vibe 3.2.7 et un modèle
+simulé, les outils d’écriture et le shell restaient visibles malgré le filtrage
+en mode non interactif. La délégation vers Vibe reste désactivée.
+
 ## Politique de routage commune
 
-Priorités partagées sur les trois plateformes, dans l'ordre :
+Priorités communes, par ordre décroissant
 
 1. **Préserver la qualité et la pertinence du résultat.**
 2. **Réduire le coût total en dollars API** (tokens de chaque type × tarif du modèle, coordination racine, intégration et reprises comprises : plus de tokens sur un palier moins cher est un bon échange à qualité égale), tout en préservant les quotas limités des paliers frontière (Astra, Fable, Carbon).
@@ -106,11 +135,12 @@ ou un lot autonome lorsque le quota hôte est tendu. Les petites tâches et les
 données confidentielles ou soumises à des restrictions ZDR restent chez l'hôte.
 Vos restrictions priment. Le modèle applique cette consigne. Aucun hook ne
 transmet automatiquement une mission à un autre fournisseur.
+Vibe est pris en charge comme hôte via le skill à la demande `route`.
 
 Avec le plugin installé, le skill `external-delegation` indique où trouver le
 script. Les profils seuls ne l'installent pas. Pour voir les candidats depuis
 Codex, lancez `python "<dossier du plugin>/scripts/delegate_external.py" --candidates codex`.
-Remplacez `codex` par `claude` ou `agy` selon l'hôte. Cette commande locale exclut
+Remplacez `codex` par `claude`, `agy` ou `vibe` selon l'hôte. Cette commande locale exclut
 l'hôte et les fournisseurs en quarantaine sans vérifier les comptes ni les modèles.
 
 Tout CLI qui échoue pour cause de quota épuisé, d'authentification

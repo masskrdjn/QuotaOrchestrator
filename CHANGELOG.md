@@ -5,6 +5,15 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.19.0 — 2026-12-18
+
+- Plugin expérimental Mistral Vibe en tant qu’hôte. Le skill
+  `/quota-orchestrator:route` utilise le script partagé avec `--candidates vibe`.
+  Les cibles et les replis des autres hôtes restent inchangés.
+- Archive Vibe de release et installateur téléchargeable depuis GitHub, sans
+  clone local obligatoire, écrasement d’une installation différente ni
+  modification de la configuration Vibe.
+
 ## 0.18.0 — 2026-12-18
 
 - Routage Antigravity et délégation externe depuis les trois hôtes vers Gemini

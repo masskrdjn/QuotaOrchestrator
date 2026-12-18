@@ -48,6 +48,10 @@ class ExternalDelegation(unittest.TestCase):
                 return json.loads(output.getvalue())["candidates"]
 
             self.assertEqual(discover(), ["claude", "grok"])
+            self.assertEqual(discover("--candidates", "vibe"), ["codex", "claude", "grok"])
+            self.assertEqual(discover("--candidates", "vibe", "--allow-provider", "codex"), ["codex"])
+            with self.assertRaises(ValueError):
+                parse_fallback("vibe")
             self.assertEqual(discover("--allow-provider", "grok", "--exclude-provider", "grok"), [])
             self.assertEqual(discover("--allow-provider", "claude"), ["claude"])
             MODULE["_record_cooldown"]({}, "claude", None, "quota_exhausted", "provider", "private text",

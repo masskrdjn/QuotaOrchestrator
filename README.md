@@ -7,11 +7,11 @@ See [CHANGELOG.md](CHANGELOG.md) for changes.
 See the [plugin diagrams in French](docs/diagrams/README.md) for routing decisions, native integrations, and external delegation.
 
 > [!IMPORTANT]
-> Current plugin version: **0.18.0**.
+> Current plugin version: **0.19.0**.
 >
-> One repository, three native integrations: **Codex** (OpenAI), **Claude Code** (Anthropic), and **Google Antigravity** (Google Gemini).
+> Four hosts: **Codex**, **Claude Code**, **Google Antigravity**, and **Mistral Vibe** (experimental).
 
-QuotaOrchestrator provides selective multi-model routing plugins for **Codex**, **Claude Code**, and **Google Antigravity**. It delegates substantial, well-scoped work to specialized agents on lower-cost or task-matched model tiers when delegation preserves quality while reducing total cost or latency. The primary agent remains responsible for triage, decisions, integration, and user communication.
+QuotaOrchestrator provides selective multi-model routing plugins for **Codex**, **Claude Code**, **Google Antigravity**, and **Mistral Vibe**. It delegates substantial, well-scoped work to specialized agents on lower-cost or task-matched model tiers when delegation preserves quality while reducing total cost or latency. The primary agent remains responsible for triage, decisions, integration, and user communication.
 
 ## Supported platforms at a glance
 
@@ -20,10 +20,11 @@ QuotaOrchestrator provides selective multi-model routing plugins for **Codex**, 
 | **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 standard profiles + 2 optional `_complex` variants | `SessionStart` profile reconciliation + `PreToolUse` delegation guard | [Codex guide](plugins/quota-orchestrator/codex/README.md) ([FR](plugins/quota-orchestrator/codex/README.fr.md)) |
 | **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 | 5 specialized agents (`scout`, `researcher`, `runner`, `builder`, `architect`) | `SessionStart` rule injection + `PostToolUse` observed-identity hook | [Claude Code guide](plugins/quota-orchestrator/claude/README.md) ([FR](plugins/quota-orchestrator/claude/README.fr.md)) |
 | **Google Antigravity** | Google Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon | 7 native subagents (`invoke_subagent`) + `swarm` / CLI model routing | `PreToolUse` delegation guard + `SessionStart` update checker (2h TTL) | [Antigravity guide](.antigravity-plugin/README.md) ([FR](.antigravity-plugin/README.fr.md)) |
+| **Mistral Vibe** | Active model | On-demand routing skill | No hooks | [Setup](#mistral-vibe) |
 
 ## Quick start
 
-All three plugins require **Python 3.11+** available on `PATH` as `python` for their bundled hooks.
+Provide Python 3.11+ on `PATH` as `python` for hooks and the delegation helper.
 
 ### Codex
 
@@ -63,9 +64,36 @@ agy plugin install https://github.com/masskrdjn/QuotaOrchestrator
 
 Packaging a release `.zip` bundle or validating the Antigravity catalog? See the [Antigravity guide](.antigravity-plugin/README.md).
 
+### Mistral Vibe
+
+Download the versioned installer from GitHub, then run it. It downloads the
+matching plugin archive from the GitHub Release and installs it under
+`~/.vibe/plugins`. It uses `$VIBE_HOME/plugins` when `VIBE_HOME` is set.
+
+```powershell
+$installer = Join-Path $env:TEMP 'install_vibe.py'
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.0/scripts/install_vibe.py' -OutFile $installer
+python $installer
+Remove-Item $installer
+```
+
+For a project install, pass `--plugins-dir .vibe/plugins`. From a local
+checkout, use `python scripts/install_vibe.py --local --plugins-dir .vibe/plugins`.
+
+In Vibe, run `/reload-plugins`, check `/plugins`, then try
+`/quota-orchestrator:route Investigate this project's dependencies`.
+The experimental [Vibe plugin](https://docs.mistral.ai/vibe/code/cli/plugins)
+keeps the active model and can suggest a read-only mission to an installed,
+authenticated Codex, Claude Code, Grok or Antigravity CLI. Routing relies on
+skill instructions without enforcement hooks.
+
+**Vibe is host-only.** In a Vibe 3.2.7 test with a simulated model, editing
+and shell tools remained visible despite headless tool filters. Delegation
+to Vibe stays disabled.
+
 ## Shared routing policy
 
-Priorities across all three platforms, in order:
+Shared priorities in descending order
 
 1. **Preserve result quality and relevance.**
 2. **Reduce total cost in API dollars** (tokens of each type × the model's rate, including root coordination, integration, and rework — more tokens on a cheaper tier is a good trade at equal quality), while preserving scarce frontier/weekly quotas (Astra, Fable, Carbon).
@@ -105,11 +133,12 @@ self-contained cross-component audit, a justified independent review or an
 autonomous task under quota pressure. Small tasks and confidential or
 ZDR-restricted data stay on the host. Your restrictions take priority. The
 model applies this rule. No hook automatically sends work to another provider.
+Vibe is supported as a host through its on-demand `route` skill.
 
 The installed plugin's `external-delegation` skill locates the helper. Profiles
 alone do not install it. From Codex, run
 `python "<plugin directory>/scripts/delegate_external.py" --candidates codex`.
-Substitute `claude` or `agy` for other hosts. This local check excludes the host
+Substitute `claude`, `agy`, or `vibe` for other hosts. This local check excludes the host
 and providers in cooldown without verifying accounts or models.
 
 Any CLI that fails due to quota exhaustion, missing auth,

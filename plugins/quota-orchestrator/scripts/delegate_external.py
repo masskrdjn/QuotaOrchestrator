@@ -793,7 +793,9 @@ def main():
         action="store_true",
         help="List models exposed by the target CLI account and exit",
     )
-    parser.add_argument("--candidates", choices=PROVIDERS, metavar="HOST",
+    # Vibe can initiate delegation. Its headless tool filters do not guarantee
+    # the read-only contract required of a target.
+    parser.add_argument("--candidates", choices=(*PROVIDERS, "vibe"), metavar="HOST",
                         help="List other installed CLIs outside provider cooldowns without contacting them")
     parser.add_argument(
         "--timeout",

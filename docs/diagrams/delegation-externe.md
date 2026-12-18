@@ -2,6 +2,11 @@
 
 La délégation externe est activée par défaut dans les consignes de routage de Codex, Claude Code et Antigravity pour les CLI installés (`codex`, `claude`, `grok`, `agy`), sauf restriction explicite de l'utilisateur ou contrainte de confidentialité/ZDR. Le script reçoit une mission autonome en UTF-8, applique le filtrage de politique (`--allow-provider` / `--exclude-provider`) et la quarantaine locale (`~/.quota-orchestrator/cli-health.json`) à chaque cible, puis essaie les replis (`--fallback` / `--auto-fallback`) dans l'ordre. Un dépassement du délai arrête la chaîne.
 
+Dans [Mistral Vibe](../../README.fr.md#mistral-vibe), lancez explicitement
+`/quota-orchestrator:route`. Le skill découvre les mêmes cibles avec
+`--candidates vibe` et se limite aux missions en lecture. Vibe ne figure
+dans aucune liste de cibles ni de replis.
+
 ```mermaid
 flowchart TD
     Mission["Mission UTF-8 et cible principale"] --> Cible["Prendre la prochaine cible candidate"]

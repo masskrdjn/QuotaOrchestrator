@@ -35,11 +35,13 @@ class Distribution(unittest.TestCase):
         codex = json.loads((PLUGIN / '.codex-plugin/plugin.json').read_text(encoding='utf-8'))
         claude = json.loads((PLUGIN / '.claude-plugin/plugin.json').read_text(encoding='utf-8'))
         antigravity = json.loads((ANTIGRAVITY_PLUGIN / '.antigravity-plugin/plugin.json').read_text(encoding='utf-8'))
+        vibe = json.loads((ROOT / 'vibe/plugin.json').read_text(encoding='utf-8'))
         self.assertEqual(codex['name'], codex_entry['name'])
         self.assertEqual(claude['name'], claude_entry['name'])
         self.assertEqual(antigravity['name'], codex['name'])
         self.assertEqual(codex['version'], claude['version'])
         self.assertEqual(codex['version'], antigravity['version'])
+        self.assertEqual(codex['version'], vibe['version'])
 
         for path in ('skills', 'hooks/hooks.json', 'CLAUDE.md', 'AGENTS.md'):
             self.assertFalse((PLUGIN / path).exists(), f'Implicitly loaded component: {path}')
@@ -74,6 +76,10 @@ class Distribution(unittest.TestCase):
         self.assertTrue(entries, 'Missing dated changelog entry')
         self.assertEqual(entries[0], version)
         self.assertEqual(len(entries), len(set(entries)), 'Duplicate changelog version')
+        installer = (ROOT / 'scripts/install_vibe.py').read_text(encoding='utf-8')
+        version_match = re.search(r'^VERSION = "([^"]+)"$', installer, re.MULTILINE)
+        self.assertIsNotNone(version_match, 'Vibe GitHub installer version must be explicit')
+        self.assertEqual(version_match[1], version)
 
     def test_installed_sources_match_repository_sources(self):
         expected = {Path('AGENTS.md'), Path('.codex/config.toml'),

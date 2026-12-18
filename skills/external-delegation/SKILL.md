@@ -2,9 +2,9 @@
 name: external-delegation
 description: >-
   Orchestrate and delegate missions across installed Codex, Claude Code, Grok Build,
-  and Antigravity CLIs with capability matching, reasoning effort selection, bounded
+  Antigravity, and Mistral Vibe hosts with capability matching, reasoning effort selection, bounded
   read/write modes, and ordered fallbacks. / Orchestrer et déléguer des missions vers
-  les CLI Codex, Claude Code, Grok Build et Antigravity installés, avec choix de
+  les CLI Codex, Claude Code, Grok Build, Antigravity et Mistral Vibe installés, avec choix de
   modèle/effort, modes lecture/écriture bornés et replis ordonnés.
 ---
 
@@ -14,7 +14,8 @@ External CLI delegation is enabled by default for installed CLIs configured on t
 
 Before selecting a native agent for a substantial, self-contained audit, run
 `python "<absolute script path>" --candidates HOST` with the current CLI name
-(`codex`, `claude`, `agy` or `grok`). Apply provider restrictions during this check
+(`codex`, `claude`, `agy`, `grok` or `vibe`). Vibe is supported as a host
+only. It cannot be selected as a target or fallback. Apply provider restrictions during this check
 and the actual call. Discovery checks PATH and cooldowns locally. It cannot verify
 authentication or model access. Choose a suitable candidate and invoke it in
 `read` mode without waiting for a user prompt. Name the reason if staying native.

@@ -9,8 +9,8 @@ Chaque évolution livrable, y compris une correction, une documentation ou une
 modification des consignes, doit augmenter la version sans attendre une demande
 de l'utilisateur. La source de vérité est le champ `version` de
 `plugins/quota-orchestrator/.codex-plugin/plugin.json`; le même numéro doit
-figurer dans `plugins/quota-orchestrator/.claude-plugin/plugin.json` et dans
-`.antigravity-plugin/plugin.json`.
+figurer dans `plugins/quota-orchestrator/.claude-plugin/plugin.json`, dans
+`.antigravity-plugin/plugin.json` et dans `vibe/plugin.json`.
 
 - **PATCH** : correction compatible, documentation ou maintenance sans nouvelle
   capacité. Exemple : `0.9.0` → `0.9.1`.
@@ -24,7 +24,7 @@ plusieurs modifications et validations. Les ajustements du même lot non publié
 restent dans cette version. Ne jamais modifier une version déjà publiée sous le
 même numéro. La proposition `0.8.6`, non publiée, est regroupée dans la `0.9.0`.
 
-À chaque évolution : modifier les trois manifestes, synchroniser la version
+À chaque évolution : modifier les quatre manifestes, synchroniser la version
 courante dans les deux README, compléter `CHANGELOG.md` avec la date et les
 changements, puis exécuter les validations pertinentes. Conserver les anciens
 numéros dans les fixtures, empreintes et notes historiques : aucun remplacement
@@ -44,17 +44,20 @@ version, sans jamais réutiliser une release ou un tag existant.
 
 À exécuter systématiquement lors de chaque mise à jour poussée, après validation :
 
-1. Construire le bundle Antigravity déterministe avec
-   `python scripts/build_antigravity_bundle.py`. Le script met à jour
+1. Construire les archives déterministes avec
+   `python scripts/build_antigravity_bundle.py` et
+   `python scripts/build_vibe_bundle.py`. Le premier met à jour
    `.antigravity-plugin/marketplace.json` avec la version, l'URL et l'empreinte
-   SHA-256 du bundle correspondant à la version des manifestes.
+   SHA-256 de son bundle. Le second crée l'archive du plugin Vibe.
 2. Commiter et pousser le commit complet, puis créer et pousser le tag Git
    annoté `vX.Y.Z` sur ce commit.
 3. Créer et publier une GitHub Release à partir de ce tag et joindre
-   `dist/quota-orchestrator-antigravity-X.Y.Z.zip`.
-4. Vérifier que la release et son archive sont visibles sur GitHub et que
-   `.antigravity-plugin/marketplace.json` référence bien cette archive et son
-   empreinte.
+   `dist/quota-orchestrator-antigravity-X.Y.Z.zip` et
+   `dist/quota-orchestrator-vibe-X.Y.Z.zip`.
+4. Vérifier que la release et ses archives sont visibles sur GitHub et que
+   `.antigravity-plugin/marketplace.json` référence bien l'archive Antigravity
+   et son empreinte. Vérifier aussi que l'installateur Vibe télécharge son
+   archive depuis cette release.
 
 Ne pas considérer la création du tag comme la publication de la release.
 
@@ -81,7 +84,8 @@ Ne pas considérer la création du tag comme la publication de la release.
 | `plugins/quota-orchestrator/agents/` | Cinq agents chargés par Claude Code en mode plugin ; leurs copies dans `claude/.claude/agents/` restent synchronisées pour l’installation classique. |
 | `.antigravity-plugin/plugin.json`, `agents/`, `rules/`, `skills/`, `hooks.json`, `scripts/check_delegation.py`, `scripts/check_updates.py` | Plugin natif Google Antigravity à la racine du dépôt (`agy plugin install https://github.com/masskrdjn/QuotaOrchestrator` ou `.`). Synchroniser `version` avec les manifestes Codex et Claude Code ; valider via `agy plugin validate .` et sur l'archive via `agy plugin validate --strict`. |
 | `.antigravity-plugin/marketplace.json` et `scripts/build_antigravity_bundle.py` | Catalogue Antigravity (`source.url` HTTPS + `source.sha256`) et empaqueteur `.zip` déterministe. |
-| `README.md`, `README.fr.md` | Hub utilisateur multi-plateformes (Codex, Claude Code, Antigravity) en anglais et français ; garder version courante, rôles, installation et liens vers les guides cohérents. |
+| `vibe/plugin.json`, `vibe/skills/route/SKILL.md`, `scripts/install_vibe.py`, `scripts/build_vibe_bundle.py` | Plugin Vibe expérimental et archive de release GitHub. L’installateur télécharge l’archive versionnée et conserve les installations personnalisées. |
+| `README.md`, `README.fr.md` | Hub utilisateur multi-plateformes (Codex, Claude Code, Antigravity, Vibe) en anglais et français ; garder version courante, rôles, installation et liens vers les guides cohérents. |
 | `plugins/quota-orchestrator/codex/README.md`, `README.fr.md` | Guide complet spécifique à Codex (modèles, tarifs, profils de secours, installation manuelle, surcoût mesuré et contrats). |
 | `fixtures/release_*/` | Sources historiques des migrations, à préserver. |
 | `test_install.py`, `test_reconcile.py`, `tests/` | Tests d'installation, de réconciliation, du garde-fou et de distribution. |
@@ -142,6 +146,7 @@ python test_install.py
 python test_reconcile.py
 agy plugin validate .
 python scripts/build_antigravity_bundle.py --check
+python scripts/build_vibe_bundle.py --check
 git diff --check
 ```
 
