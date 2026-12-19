@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.19.1**.
+> Version actuelle du plugin : **0.20.0**.
 >
 > Quatre hôtes : **Codex**, **Claude Code**, **Google Antigravity** et **Mistral Vibe** (expérimental).
 
@@ -73,7 +73,7 @@ l’archive correspondante dans la GitHub Release et installe le plugin dans
 
 ```powershell
 $installer = Join-Path $env:TEMP 'install_vibe.py'
-Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.1/scripts/install_vibe.py' -OutFile $installer
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.20.0/scripts/install_vibe.py' -OutFile $installer
 python $installer
 Remove-Item $installer
 ```
@@ -82,7 +82,7 @@ Sous macOS / Linux :
 
 ```sh
 installer="$(mktemp)"
-curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.1/scripts/install_vibe.py' -o "$installer"
+curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.20.0/scripts/install_vibe.py' -o "$installer"
 python "$installer" && rm -f "$installer"
 ```
 
@@ -96,9 +96,21 @@ conserve le modèle actif et peut proposer une mission en lecture à Codex,
 Claude Code, Grok ou Antigravity, si le CLI est installé et authentifié.
 Le routage repose sur les consignes du skill, sans hook de contrôle.
 
-**Vibe est uniquement hôte.** Lors d’un essai avec Vibe 3.2.7 et un modèle
-simulé, les outils d’écriture et le shell restaient visibles malgré le filtrage
-en mode non interactif. La délégation vers Vibe reste désactivée.
+**Audit de sécurité avec Vibe.** Installez `vibe` sur le PATH et connectez-vous
+dans le CLI. Le script réutilise cette connexion. Préparez `audit.txt` en UTF-8
+avec le périmètre, les chemins et les extraits numérotés autorisés. Gardez les
+secrets, les données confidentielles et les missions ZDR sur l’hôte.
+
+```text
+python plugins/quota-orchestrator/scripts/delegate_external.py vibe audit.txt --role security_auditor --model mistral-5-nano --mode read --check-models
+```
+
+Depuis la racine du dépôt, cette commande lance Vibe dans un dossier temporaire.
+Le script demande [Mistral 5 Nano](https://docs.mistral.ai/models/mistral-5-nano)
+pour un seul tour, avec les outils désactivés et la politique `ask`. Il rejette
+les réponses contenant un événement d’outil. Vibe 3.2.7 peut encore présenter
+ces outils au modèle. Ce filtrage ne garantit pas une isolation système.
+L’accès au modèle dépend du compte connecté. Vérifiez les constats sur le code.
 
 ## Politique de routage commune
 
@@ -143,7 +155,7 @@ ou un lot autonome lorsque le quota hôte est tendu. Les petites tâches et les
 données confidentielles ou soumises à des restrictions ZDR restent chez l'hôte.
 Vos restrictions priment. Le modèle applique cette consigne. Aucun hook ne
 transmet automatiquement une mission à un autre fournisseur.
-Vibe est pris en charge comme hôte via le skill à la demande `route`.
+Vibe peut lancer `route` et recevoir les missions `security_auditor`.
 
 Avec le plugin installé, le skill `external-delegation` indique où trouver le
 script. Les profils seuls ne l'installent pas. Pour voir les candidats depuis
@@ -230,7 +242,7 @@ texte. Les permissions du CLI cible s'appliquent.
 │   ├── build_antigravity_bundle.py  # Empaqueteur .zip Antigravity déterministe et vérificateur sha256
 │   ├── build_vibe_bundle.py         # Empaqueteur .zip Vibe déterministe
 │   └── install_vibe.py              # Installateur autonome Mistral Vibe (release ou --local)
-├── vibe/                            # Plugin expérimental Mistral Vibe (hôte uniquement)
+├── vibe/                            # Plugin expérimental Mistral Vibe
 │   ├── plugin.json                  # Manifeste Agent Plugins 1.0
 │   └── skills/route/SKILL.md        # Skill à la demande /quota-orchestrator:route
 ├── plugins/quota-orchestrator/      # Paquet plugin commun Codex et Claude Code

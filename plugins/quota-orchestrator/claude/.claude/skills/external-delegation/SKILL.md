@@ -2,10 +2,10 @@
 name: external-delegation
 description: >-
   Orchestrate and delegate missions to installed Codex, Claude Code, Grok Build,
-  and Antigravity CLIs (Mistral Vibe supported as host only) with capability matching,
+  Mistral Vibe and Antigravity CLIs with capability matching,
   reasoning effort selection, bounded read/write modes, and ordered fallbacks. /
   Orchestrer et déléguer des missions vers les CLI Codex, Claude Code, Grok Build
-  et Antigravity installés (Mistral Vibe pris en charge comme hôte uniquement), avec
+  Mistral Vibe et Antigravity installés, avec
   choix de modèle/effort, modes lecture/écriture bornés et replis ordonnés.
 ---
 
@@ -15,8 +15,15 @@ External CLI delegation is enabled by default for installed CLIs configured on t
 
 Before selecting a native agent for a substantial, self-contained audit, run
 `python "<absolute script path>" --candidates HOST` with the current CLI name
-(`codex`, `claude`, `agy`, `grok` or `vibe`). Vibe is supported as a host
-only. It cannot be selected as a target or fallback. Apply provider restrictions during this check
+(`codex`, `claude`, `agy`, `grok` or `vibe`). Vibe can host missions. As a target, choose it only for
+defensive security audits of approved, self-contained excerpts from another host.
+Use `vibe audit.txt --role security_auditor --model mistral-5-nano --mode read --check-models`.
+Include paths, line numbers and scope. Verify severity, evidence, impact, fix and test locally.
+Use Vibe’s own authentication. Discovery checks PATH and cooldowns. Access is
+tested on invocation. Run one turn in a temporary directory with tools disabled
+and approval policy `ask`. Reject tool events. This is not an OS sandbox.
+No workspace browsing, effort override, writes or fallbacks in either direction.
+Apply provider restrictions during this check
 and the actual call. Discovery checks PATH and cooldowns locally. It cannot verify
 authentication or model access. Choose a suitable candidate and invoke it in
 `read` mode without waiting for a user prompt. Name the reason if staying native.
@@ -28,7 +35,7 @@ inspect the result before taking further action.
 Resolve `../../../../scripts/delegate_external.py` relative to this skill directory in the installed plugin. From the mission's working directory, run:
 
 ```text
-python "<absolute script path>" <codex|claude|grok|agy> "<UTF-8 mission file>" [options]
+python "<absolute script path>" <codex|claude|grok|agy|vibe> "<UTF-8 mission file>" [options]
 ```
 
 Supported options:
@@ -79,6 +86,7 @@ Remove any temporary mission file you created after the call.
 | `agy` | `gemini-4-neon` | `low`, `medium`, `high`, `xhigh` | $3.00 / $15.00 *(cache ~$0.15)* | **1M+ stable** | Full-repository ingestion (> 250k–1M tokens) and multi-language CLI engineering without 200k/272k price cliffs. |
 | `agy` | `gemini-4-carbon` | `low`, `medium`, `high` | $4.00 / $20.00 *(95% cache)* | **Dedicated weekly pool** | Long-horizon synthesis and rare architectural arbitration (`architect`). |
 | `agy` *(paid bridge)* | `claude-sonnet-5-5-{low,medium,high}`<br>`claude-opus-5-5-{low,medium,high}` | Suffixed (`low`, `medium`, `high`) | Paid Antigravity subscription | Account-dependent | Hosted Claude models inside `agy`. Always pass `--check-models` so free/unsupported `agy` accounts fall back cleanly. |
+| `vibe` | [`mistral-5-nano`](https://docs.mistral.ai/models/mistral-5-nano) | Provider default | Unverified | 1M context | Public preview, Chat Completions, 2026-12-19. Account access and audit quality unverified. |
 | `grok` | `grok-4.7` *(default)*<br>`grok-build-0.1` *(API)* | `low`, `medium`, `high`, `xhigh` | $2.00 / $6.00 *(4.7 < 200k)*<br>$1.00 / $2.00 *(build-0.1)* | **≥ 200k** (×2: $4.00 / $12.00) | High output speed (tokens/s) and low output cost below 200k. **Free tier limitation**: on a free `grok` account, high reasoning efforts and large prompts fail or exhaust quota immediately — treat as `free_restricted` and route to fallbacks by default. |
 
 [Google’s Helium announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/) (2026-12-18) reports coding gains over Hydrogen.
@@ -95,6 +103,7 @@ When a primary model is unavailable (no Fable access on Claude, free-tier Grok a
 |---|---|---|---|---|---|
 | **Frontier arbitration / Deadlock (`architect` max)** | `read` | `claude:claude-fable-5-2:xhigh` *(non-ZDR, confirmed access)* | `codex:gpt-6.3-astra:medium` *or* `agy:gemini-4-carbon-high` | `claude:opus:xhigh` *or* `agy:claude-opus-5-5-high` *(with `--check-models`)* | `codex:gpt-6.2-sol:max` *or* `agy:gemini-4-neon-xhigh` |
 | **Standard architectural second opinion (`architect`)** | `read` | Cross-family: `codex:gpt-6.3-astra:low` ↔ `agy:gemini-4-carbon-medium` | `claude:opus:xhigh` | `agy:claude-opus-5-5-high` *(with `--check-models`)* | `codex:gpt-6.2-sol:xhigh` *or* `agy:gemini-4-neon-xhigh` |
+| **Security audit of supplied excerpts (`security_auditor`)** | `read` | `vibe:mistral-5-nano` | Return to host | — | — |
 | **Critical code/security review & anti-*Hiding Failures*** | `read` | `claude:opus:high` | `agy:claude-opus-5-5-high` *(with `--check-models`)* *or* `claude:sonnet:xhigh` | `agy:gemini-4-neon-high` | `codex:gpt-6.2-sol:xhigh` |
 | **Logical framing & decomposition (`strategist`)** | `read` | `codex:gpt-6.2-sol:medium` *(or `high`)* | `agy:gemini-4-neon-medium` *(preferred if > 250k tokens)* | `claude:sonnet:high` | `codex:gpt-6-luna:max` |
 | **Fast counter-opinion / Red-team (< 200k tokens)** | `read` | `grok:grok-4.7:medium` *(paid/API Grok only)* | `agy:gemini-helium-high` | `codex:gpt-6-luna:xhigh` | `claude:sonnet:medium` |

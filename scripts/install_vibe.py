@@ -13,7 +13,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "masskrdjn/QuotaOrchestrator"
-VERSION = "0.19.1"
+VERSION = "0.20.0"
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 PACKAGE = "quota-orchestrator"
 FILES = (

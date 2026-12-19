@@ -7,7 +7,7 @@ See [CHANGELOG.md](CHANGELOG.md) for changes.
 See the [plugin diagrams in French](docs/diagrams/README.md) for routing decisions, native integrations, and external delegation.
 
 > [!IMPORTANT]
-> Current plugin version: **0.19.1**.
+> Current plugin version: **0.20.0**.
 >
 > Four hosts: **Codex**, **Claude Code**, **Google Antigravity**, and **Mistral Vibe** (experimental).
 
@@ -72,7 +72,7 @@ matching plugin archive from the GitHub Release and installs it under
 
 ```powershell
 $installer = Join-Path $env:TEMP 'install_vibe.py'
-Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.1/scripts/install_vibe.py' -OutFile $installer
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.20.0/scripts/install_vibe.py' -OutFile $installer
 python $installer
 Remove-Item $installer
 ```
@@ -81,7 +81,7 @@ On macOS / Linux:
 
 ```sh
 installer="$(mktemp)"
-curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.19.1/scripts/install_vibe.py' -o "$installer"
+curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.20.0/scripts/install_vibe.py' -o "$installer"
 python "$installer" && rm -f "$installer"
 ```
 
@@ -95,9 +95,21 @@ keeps the active model and can suggest a read-only mission to an installed,
 authenticated Codex, Claude Code, Grok or Antigravity CLI. Routing relies on
 skill instructions without enforcement hooks.
 
-**Vibe is host-only.** In a Vibe 3.2.7 test with a simulated model, editing
-and shell tools remained visible despite headless tool filters. Delegation
-to Vibe stays disabled.
+**Security audits with Vibe.** Install `vibe` on PATH and sign in through the CLI.
+The helper uses Vibe’s existing authentication. Put the scope, paths and approved
+line-numbered excerpts in a UTF-8 `audit.txt` file. Keep secrets, confidential
+material and ZDR missions on the host.
+
+```text
+python plugins/quota-orchestrator/scripts/delegate_external.py vibe audit.txt --role security_auditor --model mistral-5-nano --mode read --check-models
+```
+
+Run this from the repository root. Vibe runs in a temporary directory.
+The helper requests [Mistral 5 Nano](https://docs.mistral.ai/models/mistral-5-nano)
+for one turn with tools disabled and the `ask` policy. It rejects responses
+with tool events. Vibe 3.2.7 can still advertise tools to the model. These
+controls do not provide OS isolation. Model access depends on the signed-in
+account. Verify findings against the code.
 
 ## Shared routing policy
 
@@ -141,7 +153,7 @@ self-contained cross-component audit, a justified independent review or an
 autonomous task under quota pressure. Small tasks and confidential or
 ZDR-restricted data stay on the host. Your restrictions take priority. The
 model applies this rule. No hook automatically sends work to another provider.
-Vibe is supported as a host through its on-demand `route` skill.
+Vibe can host `route` and receive `security_auditor` missions.
 
 The installed plugin's `external-delegation` skill locates the helper. Profiles
 alone do not install it. From Codex, run
@@ -222,7 +234,7 @@ argument in text mode. The target's permissions apply.
 │   ├── build_antigravity_bundle.py  # Deterministic Antigravity .zip packager & sha256 checker
 │   ├── build_vibe_bundle.py         # Deterministic Vibe .zip packager
 │   └── install_vibe.py              # Standalone Mistral Vibe installer (release or --local)
-├── vibe/                            # Experimental Mistral Vibe host-only plugin
+├── vibe/                            # Experimental Mistral Vibe plugin
 │   ├── plugin.json                  # Agent Plugins 1.0 manifest
 │   └── skills/route/SKILL.md        # On-demand /quota-orchestrator:route skill
 ├── plugins/quota-orchestrator/      # Shared Codex & Claude Code plugin package

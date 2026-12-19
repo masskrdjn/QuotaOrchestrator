@@ -31,12 +31,57 @@ class ExternalDelegation(unittest.TestCase):
     def setUp(self):
         self._health_dir = tempfile.TemporaryDirectory()
         self._health_file = Path(self._health_dir.name) / "cli-health.json"
-        self._env_patch = patch.dict(os.environ, {"QUOTA_ORCHESTRATOR_HEALTH_FILE": str(self._health_file)})
+        self._env_patch = patch.dict(os.environ, {"QUOTA_ORCHESTRATOR_HEALTH_FILE": str(self._health_file), "MISTRAL_API_KEY": ""})
         self._env_patch.start()
 
     def tearDown(self):
         self._env_patch.stop()
         self._health_dir.cleanup()
+
+    def test_vibe_role_policy(self):
+        with patch("subprocess.run") as run:
+            for options in ({}, {"role": "other"}, {"role": "security_auditor", "mode": "write"},
+                            {"role": "security_auditor", "model": "other"},
+                            {"role": "security_auditor", "effort": "high"},
+                            {"role": "security_auditor", "fallbacks": ["codex"]},
+                            {"role": "security_auditor", "auto_fallback": True}):
+                self.assertEqual(delegate("vibe", "test", **options)["status"], "excluded")
+            run.assert_not_called()
+
+    def test_vibe_native_auth_and_text(self):
+        events = [{"type": "message", "role": "user"}, {"type": "reasoning"},
+                  {"type": "message", "role": "assistant", "generationStatus": "completed",
+                   "outcome": {"type": "committed"}, "content": [{"type": "text", "text": "OK"}]}]
+
+        def fake_cli(command, **kwargs):
+            self.assertIn("--model=mistral-5-nano", command)
+            self.assertEqual(command[command.index("--approval-policy") + 1], "ask")
+            self.assertEqual(command[command.index("--disabled-tools") + 1], "*")
+            self.assertEqual(command[command.index("--workdir") + 1], kwargs["cwd"])
+            self.assertNotEqual(Path(kwargs["cwd"]), Path.cwd())
+            self.assertEqual(kwargs["env"]["VIBE_HOME"], "native-home")
+            self.assertTrue(kwargs["input"].endswith("/audit"))
+            return SimpleNamespace(returncode=0, stdout=json.dumps(events), stderr="")
+
+        with patch.dict(os.environ, {"VIBE_HOME": "native-home"}), patch.dict(
+                delegate.__globals__, {"executable_command": lambda name: [name]}), patch(
+                "subprocess.run", side_effect=fake_cli):
+            os.environ.pop("MISTRAL_API_KEY", None)
+            result = delegate("vibe", "/audit", role="security_auditor")
+            self.assertEqual(result, {"provider": "vibe", "model": "mistral-5-nano",
+                                      "role": "security_auditor", "status": "ok", "response": "OK"})
+            events.insert(1, {"type": "tool_call"})
+            self.assertEqual(delegate("vibe", "/audit", role="security_auditor")["status"], "failed")
+
+    def test_vibe_quota_cooldown(self):
+        with patch.dict(delegate.__globals__, {"executable_command": lambda name: [name]}), patch(
+                "subprocess.run", return_value=SimpleNamespace(
+                    returncode=2, stdout="", stderr="HTTP 429 quota exceeded")) as run:
+            result = delegate("vibe", "test", role="security_auditor")
+            self.assertEqual(result["failure_class"], "quota_exhausted")
+            delegate("vibe", "test", role="security_auditor")
+            run.assert_called_once()
+
     def test_local_candidates(self):
         with patch("subprocess.run") as run, patch.dict(main.__globals__, {
             "executable_command": lambda name: None if name == "agy" else [name],
@@ -47,7 +92,10 @@ class ExternalDelegation(unittest.TestCase):
                     self.assertEqual(main(), 0)
                 return json.loads(output.getvalue())["candidates"]
 
-            self.assertEqual(discover(), ["claude", "grok"])
+            with patch.dict(os.environ, {"MISTRAL_API_KEY": "fake"}):
+                self.assertIn("vibe", discover())
+                self.assertNotIn("vibe", discover("--candidates", "vibe"))
+            self.assertEqual(discover(), ["vibe", "claude", "grok"])
             self.assertEqual(discover("--candidates", "vibe"), ["codex", "claude", "grok"])
             self.assertEqual(discover("--candidates", "vibe", "--allow-provider", "codex"), ["codex"])
             with self.assertRaises(ValueError):
@@ -57,7 +105,7 @@ class ExternalDelegation(unittest.TestCase):
             MODULE["_record_cooldown"]({}, "claude", None, "quota_exhausted", "provider", "private text",
                                        MODULE["time"].time())
             self.assertNotIn("private text", self._health_file.read_text())
-            self.assertEqual(discover(), ["grok"])
+            self.assertEqual(discover(), ["vibe", "grok"])
             with patch.dict(os.environ, {"QUOTA_ORCHESTRATOR_CHILD": "1"}):
                 self.assertEqual(discover(), [])
                 self.assertEqual(delegate("claude", "mission")["status"], "excluded")

@@ -5,6 +5,15 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.20.0 — 2026-12-19
+
+- Vibe devient une cible pour le rôle externe `security_auditor` avec
+  `mistral-5-nano`. Le script réutilise la connexion du CLI sans exiger
+  de clé supplémentaire. Le rôle analyse les extraits fournis dans un dossier
+  temporaire, en un tour, sans repli. Il rejette les événements d’outil.
+- Test de connexion réussi avec Vibe 3.2.7 et Nano. Une demande d’écriture
+  simulée a été refusée par la politique d’approbation du CLI.
+
 ## 0.19.1 — 2026-12-18
 
 - Correction de la description YAML des trois skills `external-delegation` :
