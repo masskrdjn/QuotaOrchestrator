@@ -7,7 +7,7 @@ See [CHANGELOG.md](CHANGELOG.md) for changes.
 See the [plugin diagrams in French](docs/diagrams/README.md) for routing decisions, native integrations, and external delegation.
 
 > [!IMPORTANT]
-> Current plugin version: **0.20.0**.
+> Current plugin version: **0.21.0**.
 >
 > Four hosts: **Codex**, **Claude Code**, **Google Antigravity**, and **Mistral Vibe** (experimental).
 
@@ -18,7 +18,7 @@ QuotaOrchestrator provides selective multi-model routing plugins for **Codex**, 
 | Platform | Model family | Agents / profiles | Hooks & guards | Full guide |
 |---|---|---|---|---|
 | **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 standard profiles + 2 optional `_complex` variants | `SessionStart` profile reconciliation + `PreToolUse` delegation guard | [Codex guide](plugins/quota-orchestrator/codex/README.md) ([FR](plugins/quota-orchestrator/codex/README.fr.md)) |
-| **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 | 5 specialized agents (`scout`, `researcher`, `runner`, `builder`, `architect`) | `SessionStart` rule injection + `PostToolUse` observed-identity hook | [Claude Code guide](plugins/quota-orchestrator/claude/README.md) ([FR](plugins/quota-orchestrator/claude/README.fr.md)) |
+| **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.6, Opus 5.6, Fable 5.2 | 5 specialized agents (`scout`, `researcher`, `runner`, `builder`, `architect`) | `SessionStart` rule injection + `PostToolUse` observed-identity hook | [Claude Code guide](plugins/quota-orchestrator/claude/README.md) ([FR](plugins/quota-orchestrator/claude/README.fr.md)) |
 | **Google Antigravity** | Google Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon | 7 native subagents (`invoke_subagent`) + `swarm` / CLI model routing | `PreToolUse` delegation guard + `SessionStart` update checker (2h TTL) | [Antigravity guide](.antigravity-plugin/README.md) ([FR](.antigravity-plugin/README.fr.md)) |
 | **Mistral Vibe** | Active model | On-demand routing skill | No hooks | [Setup](#mistral-vibe) |
 
@@ -72,7 +72,7 @@ matching plugin archive from the GitHub Release and installs it under
 
 ```powershell
 $installer = Join-Path $env:TEMP 'install_vibe.py'
-Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.20.0/scripts/install_vibe.py' -OutFile $installer
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.0/scripts/install_vibe.py' -OutFile $installer
 python $installer
 Remove-Item $installer
 ```
@@ -81,7 +81,7 @@ On macOS / Linux:
 
 ```sh
 installer="$(mktemp)"
-curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.20.0/scripts/install_vibe.py' -o "$installer"
+curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.0/scripts/install_vibe.py' -o "$installer"
 python "$installer" && rm -f "$installer"
 ```
 

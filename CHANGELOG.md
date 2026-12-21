@@ -5,6 +5,23 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.21.0 — 2026-12-21
+
+- Claude Code : `opus` et `sonnet` désignent Opus 5.6 et Sonnet 5.6 à partir du
+  CLI 2.1.354. Tarifs inchangés ; efforts des rôles conservés, sans optimum
+  mesuré sur ces versions. `modelSettings` couvre les 5.6 et garde les 5.5.
+- Opus 5.6 exige 30 jours de rétention : repli documenté sur Opus 5.5 sous ZDR
+  pour la racine, `architect`, l'escalade de `builder` et la délégation externe.
+- Délégation externe : cibles `claude` actualisées. Les identifiants `agy`
+  restent en 5.5, seules versions Claude listées par `agy models` ce jour.
+- Exporteur de coûts : ajout des tarifs 5.6. Une version mineure inconnue n'est
+  plus chiffrée au tarif d'une version antérieure (Opus 5.6 l'était à 5/25 $ au
+  lieu de 4/20 $) ; elle rend le rapport incomplet. Lecture de cache de Fable 5
+  corrigée de 0,25 à 1 $ par million de tokens.
+- Corrections : tarif d'escalade d'`architect` vers Fable 5.2 (8/40 $, et non
+  10/50 $), résolution de `sonnet` chez les fournisseurs tiers et version
+  périmée retirée du README du paquet commun.
+
 ## 0.20.0 — 2026-12-19
 
 - Vibe devient une cible pour le rôle externe `security_auditor` avec

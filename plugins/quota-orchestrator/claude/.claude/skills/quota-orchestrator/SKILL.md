@@ -96,37 +96,47 @@ dépendant ; ne pas inventer du travail parallèle ni dupliquer celui de l'enfan
 
 | Rôle | Modèle | Effort | $/1M entrée | $/1M sortie |
 |---|---|---|---|---|
-| Racine | `opus` — `claude-opus-5-5` | `xhigh` | 4 | 20 |
-| `scout` | `sonnet` — `claude-sonnet-5-5` | `medium` | 2 | 10 |
-| `researcher` | `sonnet` — `claude-sonnet-5-5` | `medium` | 2 | 10 |
+| Racine | `opus` — `claude-opus-5-6` | `xhigh` | 4 | 20 |
+| `scout` | `sonnet` — `claude-sonnet-5-6` | `medium` | 2 | 10 |
+| `researcher` | `sonnet` — `claude-sonnet-5-6` | `medium` | 2 | 10 |
 | `runner` | `claude-haiku-5-5` | `medium` | 0.10 / 0.50 | 0.50 / 2.50 |
-| `builder` | `sonnet` — `claude-sonnet-5-5` | `high` | 2 | 10 |
-| `architect` | `opus`, ou `fable` sur accès confirmé | `xhigh` | 4 → 10 | 20 → 50 |
+| `builder` | `sonnet` — `claude-sonnet-5-6` | `high` | 2 | 10 |
+| `architect` | `opus`, ou `fable` sur accès confirmé | `xhigh` | 4 → 8 | 20 → 40 |
 
 `runner` utilise l'identifiant fixe de Haiku 5.5. Ses deux tarifs concernent
 respectivement les prompts jusqu'à / au-delà de 100 000 tokens : entrée non
 mise en cache, écritures et lectures de cache de chaque requête, hors sortie.
 Le tarif choisi s'applique à toute la requête, avant agrégation des coûts.
 Les tarifs Haiku 4.5 restent dans le script pour les anciens transcripts.
-La lecture de cache de Sonnet 5.5 coûte désormais 0,10 $/MTok, contre 0,20 pour
-Opus 5.5. Sources du 7 octobre 2026 : [annonce Haiku 5.5](https://www.anthropic.com/claude-haiku-5-5),
+Opus 5.6 et Sonnet 5.6 gardent les tarifs des 5.5 : la lecture de cache coûte
+0,10 $/MTok pour Sonnet et 0,20 pour Opus. Sources : [annonce Haiku 5.5](https://www.anthropic.com/claude-haiku-5-5),
 [tarifs](https://platform.claude.com/docs/en/about-claude/pricing) et
 [guide de prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5#use-effort-to-control-thinking).
 
-`opus` désigne Opus 5.5 sur l'API Anthropic et les abonnements à partir de
-Claude Code 2.1.280 ; un CLI plus ancien ou un autre fournisseur sert un autre
-modèle, et `resolvedModel` fait foi. L'effort par défaut d'Opus 5.5 est
-`medium`, mais chaque rôle fixe le sien.
+`opus` désigne Opus 5.6 et `sonnet` Sonnet 5.6 à partir de Claude Code 2.1.354.
+Entre 2.1.284 et 2.1.353, ces alias servent Opus 5.5 et Sonnet 5.5 sur l'API
+Anthropic. Une région, un réglage épinglé, une organisation ou une passerelle
+peut encore servir une version plus ancienne : `resolvedModel` fait foi.
 
-`sonnet` désigne Sonnet 5.5 sur l'API Anthropic à partir de Claude Code
-2.1.284 ; selon la documentation, l'alias résout vers un Sonnet plus ancien
-sur Bedrock, Vertex, Foundry et Claude Platform on AWS. Les niveaux d'effort
-de Sonnet 5.5 sont recalibrés par rapport à Sonnet 5 : un niveau ne produit pas
-le même raisonnement, et la documentation demande de refaire un balayage
-d'évals plutôt que de reporter un réglage. Elle recommande `medium` pour
-l'agentique bien spécifié, `high` pour le plus dur, et `xhigh`/`max`
-seulement là où des évals montrent un gain. Le défaut est `high` sur l'API et
-`medium` dans Claude Code : chaque rôle fixe donc son effort.
+**Opus 5.6 exige une conservation des données de 30 jours**, contrairement à
+Opus 5.5 et Sonnet 5.6. Sous ZDR (zero data retention), sauf éligibilité
+confirmée par Anthropic, l'alias `opus` échoue pour la racine, `architect` et
+l'escalade de `builder`. Rester alors sur Opus 5.5 : `/model claude-opus-5-5`
+pour la session et `ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5` pour l'alias.
+Ne jamais proposer d'activer la rétention comme simple contournement : cette
+décision appartient à l'organisation.
+
+L'effort par défaut des deux modèles est `medium`, et la documentation demande
+de partir de ce niveau puis d'en tester d'autres : un niveau ne produit pas le
+même raisonnement que sur les 5.5. Chaque rôle fixe donc son effort. `high` et
+`xhigh` sont ici un choix de qualité, pas un optimum mesuré sur les 5.6.
+Anthropic indique que Sonnet 5.6 coûte environ 10 % de plus que Sonnet 5.5 aux
+niveaux par défaut dans Claude Code, car il travaille plus en profondeur ; `low`
+est la première piste de réduction à mesurer. Sources du 21 décembre 2026 :
+[effort](https://platform.claude.com/docs/en/build-with-claude/effort),
+[prompting Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6),
+[configuration des modèles](https://code.claude.com/docs/en/model-config) et
+[ZDR](https://code.claude.com/docs/en/zero-data-retention).
 
 `runner` tourne sur le palier le moins cher parce qu'il exécute et rapporte sans
 concevoir, et parce que ses bornes — trois cycles, règle du signal nouveau, deux
@@ -144,7 +154,7 @@ d'outils — moins cher et plus rapide à qualité tenue.
 
 `builder` reste sur le palier intermédiaire en `high` plutôt que de monter d'un
 palier : l'effort est le premier levier de qualité à l'intérieur d'un modèle,
-avant le changement de palier, et Sonnet 5.5 coûte deux fois moins en entrée,
+avant le changement de palier, et Sonnet 5.6 coûte deux fois moins en entrée,
 en sortie et en lecture de cache. `xhigh` n'est pas le défaut : la
 documentation le réserve aux tâches longues à budget de tokens très large et
 aux cas où des évals montrent un gain, ce que les tâches bornées de `builder`
@@ -156,9 +166,9 @@ sur le rôle. Aucune ne demande de modifier un fichier :
 
 - `builder` → `opus`, pour une tâche difficile : invariants subtils, couplage
   entre plusieurs modules, ou premier échec porteur d'un signal conceptuel.
-  Opus 5.5 coûte deux fois Sonnet 5.5 en entrée, sortie et lecture de cache ;
+  Opus 5.6 coûte deux fois Sonnet 5.6 en entrée, sortie et lecture de cache ;
 - `architect` → `fable`, sur accès confirmé seulement, en second appel : quand
-  l'avis Opus 5.5 laisse une contradiction technique décisive. Directement
+  l'avis Opus laisse une contradiction technique décisive. Directement
   seulement si une erreur de décision coûterait exceptionnellement cher.
 
 Chacune est une décision explicite, annoncée et motivée, jamais un défaut.
@@ -169,7 +179,7 @@ Ne jamais monter d'un palier pour un problème d'environnement.
 Fable 5.2 est l'escalade de raisonnement la plus coûteuse du plugin. Pour le
 modèle 5.2, les tarifs API standard par million de tokens sont : entrée 8 $,
 sortie 40 $, écriture de cache 5 min 10 $, écriture de cache 1 h 16 $, lecture
-de cache 0,20 $. Cela représente deux fois les tarifs Opus 5.5 pour l'entrée,
+de cache 0,20 $. Cela représente deux fois les tarifs Opus 5.6 pour l'entrée,
 la sortie et les écritures de cache, et le même tarif pour la lecture. Fable
 5.1 reste à ses tarifs historiques de 10/50 $ pour l'entrée et la sortie.
 
@@ -233,7 +243,7 @@ autorisation explicite obtenue au préalable.
 
 Sans accès, sur refus, ou faute de pouvoir trancher : consulter `architect` tel
 qu'il est défini, en Opus `xhigh`, et **annoncer explicitement qu'il s'agit
-d'un avis Opus 5.5, pas Fable**. Ne jamais présenter un repli comme une
+d'un avis Opus, pas Fable**, avec la version résolue si elle est attestée. Ne jamais présenter un repli comme une
 consultation Fable.
 ## Transmettre sans perdre les conditions
 

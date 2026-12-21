@@ -29,15 +29,31 @@ efficacement, ou apporter une analyse indépendante utile.
 | `researcher` | `sonnet` | `medium` | 2 | 10 | Recherche documentaire multi-sources |
 | `runner` | `claude-haiku-5-5` | `medium` | 0.10 / 0.50 | 0.50 / 2.50 | Validations longues et lots mécaniques |
 | `builder` | `sonnet` | `high` | 2 | 10 | Implémentation bornée avec validation ciblée |
-| `architect` | `opus`, ou `fable` sur accès confirmé | `xhigh` | 4 → 10 | 20 → 50 | Décisions d'architecture, rares et bornées |
+| `architect` | `opus`, ou `fable` sur accès confirmé | `xhigh` | 4 → 8 | 20 → 40 | Décisions d'architecture, rares et bornées |
 
-`opus` désigne Opus 5.5 sur l'API Anthropic et les abonnements, ce qui exige
-Claude Code 2.1.280 ou plus récent ; un CLI plus ancien ou un autre fournisseur
-sert un autre modèle. `sonnet` désigne Sonnet 5.5 sur l'API Anthropic à partir de
-Claude Code 2.1.284 ; selon la documentation, il résout vers un Sonnet plus
-ancien sur Bedrock, Vertex, Foundry et Claude Platform on AWS. Les niveaux
-d'effort de Sonnet 5.5 sont recalibrés par rapport à Sonnet 5 : les réglages ont
-été rechoisis d'après les recommandations officielles, pas reportés.
+`opus` désigne Opus 5.6 et `sonnet` Sonnet 5.6 à partir de Claude Code 2.1.354.
+Entre 2.1.284 et 2.1.353, ces alias servent Opus 5.5 et Sonnet 5.5 sur l'API
+Anthropic. Une région, un réglage épinglé, une organisation ou une passerelle
+peut encore servir une version plus ancienne : vérifiez `resolvedModel`. Les
+tarifs sont identiques à ceux des 5.5.
+
+**Opus 5.6 exige une conservation des données de 30 jours**, contrairement à
+Opus 5.5 et Sonnet 5.6. Sous ZDR (zero data retention), sauf si Anthropic a
+confirmé l'éligibilité de votre organisation, restez sur Opus 5.5 : lancez
+`/model claude-opus-5-5` pour la session et définissez
+`ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5` pour qu'`architect` et les
+escalades de `builder` l'utilisent aussi.
+
+Les deux modèles ont `medium` pour effort par défaut. Anthropic recommande de
+partir de ce niveau et d'en tester d'autres, car un niveau ne produit pas le même
+raisonnement que sur les 5.5. Les réglages `high` et `xhigh` sont ici un choix
+de qualité, pas un optimum mesuré sur les 5.6. Anthropic indique que Sonnet 5.6
+coûte environ 10 % de plus que Sonnet 5.5 aux niveaux par défaut dans Claude
+Code ; `low` est la première économie à mesurer. Sources consultées le
+21 décembre 2026 : [effort](https://platform.claude.com/docs/en/build-with-claude/effort),
+[prompting Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6),
+[configuration des modèles](https://code.claude.com/docs/en/model-config) et
+[ZDR](https://code.claude.com/docs/en/zero-data-retention).
 
 `runner` utilise l'identifiant fixe de Haiku 5.5. Ses tarifs ci-dessus concernent
 respectivement les prompts jusqu'à / au-delà de 100 000 tokens. Le seuil inclut
@@ -74,7 +90,7 @@ Trois choix méritent une justification :
 Deux escalades, décidées explicitement et passées à l'invocation, sans modifier
 aucun fichier de rôle : `builder` vers `opus` pour une tâche difficile,
 `architect` vers `fable` sur accès confirmé, en second appel lorsque l'avis
-Opus 5.5 laisse une contradiction décisive. Un problème d'environnement ne fait
+Opus laisse une contradiction décisive. Un problème d'environnement ne fait
 jamais monter d'un palier.
 
 ## Accès à Fable 5.2
@@ -83,7 +99,7 @@ Fable 5.2 est sorti le 9 novembre 2026. Ses tarifs API standards par million
 de tokens sont de 8 $ en entrée, 40 $ en sortie, 10 $ pour une écriture de
 cache de 5 minutes, 16 $ pour une écriture d'une heure et 0,20 $ en lecture de
 cache. L'entrée, la sortie et les écritures de cache coûtent deux fois les
-tarifs d'Opus 5.5 ; la lecture de cache coûte le même prix. Fable 5.1 conserve
+tarifs d'Opus 5.6 ; la lecture de cache coûte le même prix. Fable 5.1 conserve
 ses tarifs historiques de 10/50 $ en entrée/sortie.
 
 Sur Claude Code first-party, l'alias `fable` sélectionne Fable 5.2 avec le CLI
@@ -126,7 +142,7 @@ propre à chaque poste. Les lancements non interactifs (`-p`) et les appels SDK
 peuvent facturer sans demander : ne jamais y escalader sans autorisation
 explicite préalable.
 
-Sans accès ou sur refus, `architect` répond en Opus 5.5 `xhigh` et **annonce
+Sans accès ou sur refus, `architect` répond en Opus `xhigh` et **annonce
 explicitement qu'il ne s'agit pas d'un avis Fable**. Après coup, le modèle
 effectif est vérifié dans les métadonnées runtime lorsqu'elles sont disponibles
 (par exemple `resolvedModel`). Leur absence ne fait pas rejeter le travail ni
@@ -356,9 +372,10 @@ coût réel d'une session Fast.
 
 Les coûts Haiku 5.5 sont calculés par requête dédupliquée avant agrégation : un
 rôle peut mélanger des prompts de part et d'autre du seuil de 100 000 tokens.
-Les tarifs Haiku 4.5 restent disponibles pour les anciens transcripts. La
-lecture de cache de Sonnet 5.5 coûte désormais 0,10 $ par million de tokens,
-selon la mise à jour du 7 octobre 2026.
+Les tarifs des modèles précédents restent disponibles pour les anciens
+transcripts. Une version de modèle absente de la table n'est jamais chiffrée
+comme une version antérieure : le rapport devient incomplet jusqu'à l'ajout de
+son tarif.
 
 ## Limites de sécurité
 

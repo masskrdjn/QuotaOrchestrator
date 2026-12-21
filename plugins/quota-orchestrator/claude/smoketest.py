@@ -256,7 +256,8 @@ def t_tarifs_coherents():
             r"CacheWrite1h\s*=\s*([\d.]+);\s*CacheRead\s*=\s*([\d.]+)", ps):
         table[m.group(1)] = tuple(float(g) for g in m.groups()[1:])
     assert table, "table de prix introuvable dans le script"
-    expected = {"claude-opus-5-5": (4.0, 20.0), "claude-opus-5": (5.0, 25.0),
+    expected = {"claude-opus-5-6": (4.0, 20.0), "claude-sonnet-5-6": (2.0, 10.0),
+                "claude-opus-5-5": (4.0, 20.0), "claude-opus-5": (5.0, 25.0),
                 "claude-sonnet-5-5": (2.0, 10.0), "claude-sonnet-5": (2.0, 10.0),
                 "claude-haiku-5-5": (0.10, 0.50), "claude-haiku-4-5": (1.0, 5.0),
                 "claude-fable-5-1": (10.0, 50.0),
@@ -270,7 +271,9 @@ def t_tarifs_coherents():
         "tarif historique Fable 5.1 modifie"
     assert table["claude-fable-5-2"] == (8.0, 40.0, 10.0, 16.0, 0.20), \
         "tarifs Fable 5.2 absents ou incorrects"
-    assert table["claude-sonnet-5-5"][4] == 0.10, "tarif de lecture Sonnet 5.5 obsolete"
+    for model, read_price in (("claude-opus-5-6", 0.20), ("claude-sonnet-5-6", 0.10),
+                              ("claude-sonnet-5-5", 0.10), ("claude-fable-5", 1.00)):
+        assert table[model][4] == read_price, "tarif de lecture %s obsolete" % model
     assert table["claude-haiku-5-5"] == (0.10, 0.50, 0.125, 0.20, 0.01)
     haiku = re.search(r"'claude-haiku-5-5'\s*=\s*@\{(.*?)\n    \}", ps, re.S)
     assert haiku and re.search(r"PromptTokenThreshold\s*=\s*100000\b", haiku.group(1)), \
@@ -403,7 +406,8 @@ def t_version_claude_code():
     m = re.search(r"(\d+)\.(\d+)\.(\d+)", proc.stdout)
     assert m, "version illisible : %s" % proc.stdout
     version = tuple(int(x) for x in m.groups())
-    # Opus 5.5 demande 2.1.280, Sonnet 5.5 2.1.284, Fable 5.2 2.1.321.
+    # Opus 5.5 demande 2.1.280, Sonnet 5.5 2.1.284, Fable 5.2 2.1.321,
+    # Opus 5.6 et Sonnet 5.6 2.1.354.
     if version < (2, 1, 280):
         return ("v%d.%d.%d - sous le prerequis Opus 5.5 (2.1.280) : "
                 "'opus' ne sert pas Opus 5.5 ici" % version)
@@ -413,7 +417,10 @@ def t_version_claude_code():
     if version < (2, 1, 321):
         return ("v%d.%d.%d - sous le prerequis Fable 5.2 (2.1.321) : "
                 "l'escalade architect->fable ne garantit pas Fable 5.2 ici" % version)
-    return "v%d.%d.%d - Fable 5.2, Opus 5.5 et Sonnet 5.5 supportes" % version
+    if version < (2, 1, 354):
+        return ("v%d.%d.%d - sous le prerequis Opus 5.6 / Sonnet 5.6 (2.1.354) : "
+                "'opus' et 'sonnet' servent encore les 5.5 ici" % version)
+    return "v%d.%d.%d - Fable 5.2, Opus 5.6 et Sonnet 5.6 supportes" % version
 
 
 if __name__ == "__main__":

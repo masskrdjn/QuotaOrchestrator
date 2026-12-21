@@ -316,6 +316,20 @@ def test_sonnet_5_5_n_herite_pas_de_sonnet_5():
     assert abs(bucket(report, "racine")["CostUsd"] - 0.112) < 1e-9
 
 
+def test_versions_5_6_chiffrees_a_leur_tarif():
+    for model, expected in (("claude-opus-5-6", 0.224), ("claude-sonnet-5-6", 0.112)):
+        report = run([turn(model, "m1", 1000, 1000, 0, 1000000)])
+        assert report["Complete"] is True, report["Diagnostics"]
+        assert abs(bucket(report, "racine")["CostUsd"] - expected) < 1e-9
+
+
+def test_version_mineure_inconnue_n_est_pas_chiffree():
+    """Une future version ne doit pas heriter du tarif de claude-opus-5."""
+    report = run([turn("claude-opus-5-99", "m1", 1000, 1000, 0, 0)])
+    assert report["Complete"] is False
+    assert report["TotalCostUsd"] is None
+
+
 # --- Haiku 5.5 : tarif choisi sur le prompt de chaque requete ---------------
 
 def test_haiku_5_5_bornes_100000_et_100001():

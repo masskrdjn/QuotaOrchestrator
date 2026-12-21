@@ -61,7 +61,9 @@ $ErrorActionPreference = 'Stop'
 # Tarifs en USD par million de tokens. Mettre a jour ici quand ils changent :
 # c'est la seule source de verite du cout dans ce script.
 # La cle est un prefixe d'identifiant de modele ; les identifiants dates
-# (claude-haiku-4-5-20251001) sont apparies par prefixe le plus long.
+# (claude-haiku-4-5-20251001) sont apparies par prefixe le plus long. Une
+# version mineure absente de la table reste sans tarif : 'claude-opus-5' ne
+# couvre pas 'claude-opus-5-6'.
 #
 # L'ecriture de cache se tarife selon sa duree de vie : 1,25x l'entree pour un
 # cache de 5 minutes, 2x pour un cache d'une heure. Claude Code utilise les deux
@@ -71,10 +73,12 @@ $ErrorActionPreference = 'Stop'
 $script:DefaultPrices = @{
     'claude-fable-5-2' = @{ Input =  8.0; Output = 40.0; CacheWrite5m = 10.00; CacheWrite1h = 16.0; CacheRead = 0.20 }
     'claude-fable-5-1' = @{ Input = 10.0; Output = 50.0; CacheWrite5m = 12.50; CacheWrite1h = 20.0; CacheRead = 0.25 }
-    'claude-fable-5'   = @{ Input = 10.0; Output = 50.0; CacheWrite5m = 12.50; CacheWrite1h = 20.0; CacheRead = 0.25 }
+    'claude-fable-5'   = @{ Input = 10.0; Output = 50.0; CacheWrite5m = 12.50; CacheWrite1h = 20.0; CacheRead = 1.00 }
+    'claude-opus-5-6'  = @{ Input =  4.0; Output = 20.0; CacheWrite5m =  5.00; CacheWrite1h =  8.0; CacheRead = 0.20 }
     'claude-opus-5-5'  = @{ Input =  4.0; Output = 20.0; CacheWrite5m =  5.00; CacheWrite1h =  8.0; CacheRead = 0.20 }
     'claude-opus-5'    = @{ Input =  5.0; Output = 25.0; CacheWrite5m =  6.25; CacheWrite1h = 10.0; CacheRead = 0.50 }
     'claude-opus-4-8'  = @{ Input =  5.0; Output = 25.0; CacheWrite5m =  6.25; CacheWrite1h = 10.0; CacheRead = 0.50 }
+    'claude-sonnet-5-6' = @{ Input =  2.0; Output = 10.0; CacheWrite5m =  2.50; CacheWrite1h =  4.0; CacheRead = 0.10 }
     'claude-sonnet-5-5' = @{ Input =  2.0; Output = 10.0; CacheWrite5m =  2.50; CacheWrite1h =  4.0; CacheRead = 0.10 }
     'claude-sonnet-5'  = @{ Input =  2.0; Output = 10.0; CacheWrite5m =  2.50; CacheWrite1h =  4.0; CacheRead = 0.20 }
     'claude-haiku-5-5' = @{
@@ -111,6 +115,8 @@ function Resolve-Price {
     $best = $null; $bestLen = -1
     foreach ($key in $Prices.Keys) {
         if ($Model -like "$key*" -and $key.Length -gt $bestLen) {
+            # Un suffixe d'un ou deux chiffres est une autre version, pas une date.
+            if ($key -match '\d$' -and $Model.Substring($key.Length) -match '^-\d{1,2}(\D|$)') { continue }
             $best = $Prices[$key]; $bestLen = $key.Length
         }
     }

@@ -94,10 +94,15 @@ prose, qui empêche un rôle en lecture seule d'écrire ou de déléguer.
 `effort` : `medium` est le point de départ recommandé pour le travail agentique,
 et réduit les arrêts prématurés et vérifications omises par rapport à `low`.
 
+`opus` et `sonnet` désignent Opus 5.6 et Sonnet 5.6 à partir de Claude Code
+2.1.354. Opus 5.6 exige une conservation des données de 30 jours : sous ZDR,
+sauf éligibilité confirmée par Anthropic, rester sur Opus 5.5 (détail dans le
+skill).
+
 Deux escalades seulement, décidées explicitement par la racine et passées à
 l'invocation, sans modifier aucun fichier de rôle : `builder` vers `opus` pour
 une tâche difficile, `architect` vers `fable` sur accès confirmé, en second
-appel lorsque l'avis Opus 5.5 laisse une contradiction décisive. Un problème
+appel lorsque l'avis Opus laisse une contradiction décisive. Un problème
 d'environnement ne fait jamais monter d'un palier.
 
 La racine ne lance pas quatre sous-agents coûteux en parallèle. Le parallélisme
