@@ -87,12 +87,18 @@ class AntigravityPluginTest(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
             skill = archive.read(skill_name).decode("utf-8")
             script, = re.findall(r'`(\.\./[^ `]+delegate_external\.py)`', skill)
+            self.assertEqual(script, "../../scripts/delegate_external.py")
             script_path = (ROOT / skill_name).parent.joinpath(script).resolve()
-            self.assertEqual(script_path, ROOT / "plugins/quota-orchestrator/scripts/delegate_external.py")
+            self.assertEqual(script_path, ROOT / "scripts/delegate_external.py")
+            canonical = ROOT / "plugins/quota-orchestrator/scripts/delegate_external.py"
+            self.assertNotIn("plugins/quota-orchestrator/scripts/delegate_external.py", archive.namelist())
+            rel_script = script_path.relative_to(ROOT).as_posix()
             self.assertEqual(
-                archive.read(script_path.relative_to(ROOT).as_posix()),
-                script_path.read_bytes().replace(b"\r\n", b"\n"),
+                archive.read(rel_script),
+                canonical.read_bytes().replace(b"\r\n", b"\n"),
             )
+            mode = (archive.getinfo(rel_script).external_attr >> 16) & 0o777
+            self.assertEqual(mode, 0o755)
 
     def test_bundle_is_independent_of_checkout_line_endings(self):
         builder = load_module("agy_bundle_builder", BUILDER_PATH)

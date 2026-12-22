@@ -59,6 +59,16 @@ class Distribution(unittest.TestCase):
             self.assertEqual((skill.parent / script).resolve(),
                              PLUGIN / 'scripts/delegate_external.py')
             self.assertTrue((skill.parent / script).is_file())
+        agy_skill = ANTIGRAVITY_PLUGIN / 'skills/external-delegation/SKILL.md'
+        agy_script, = re.findall(r'`(\.\./[^ `]+delegate_external\.py)`',
+                                 agy_skill.read_text(encoding='utf-8'))
+        self.assertEqual(agy_script, '../../scripts/delegate_external.py')
+        self.assertEqual((agy_skill.parent / agy_script).resolve(),
+                         ANTIGRAVITY_PLUGIN / 'scripts/delegate_external.py')
+        self.assertEqual(
+            (ANTIGRAVITY_PLUGIN / 'scripts/delegate_external.py').read_bytes(),
+            (PLUGIN / 'scripts/delegate_external.py').read_bytes(),
+        )
         codex_hooks = json.loads((PLUGIN / codex['hooks']).read_text(encoding='utf-8'))['hooks']
         self.assertEqual(set(codex_hooks), {'SessionStart', 'PreToolUse'})
         self.assertEqual(set(claude['hooks']), {'SessionStart', 'PostToolUse'})

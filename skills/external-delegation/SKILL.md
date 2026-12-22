@@ -32,7 +32,7 @@ inspect the result before taking further action.
 
 ## 1. Invocation & Helper Options
 
-Resolve `../../plugins/quota-orchestrator/scripts/delegate_external.py` relative to this skill directory in the installed plugin. From the mission's working directory, run:
+Resolve `../../scripts/delegate_external.py` relative to this skill directory in the installed plugin. From the mission's working directory, run:
 
 ```text
 python "<absolute script path>" <codex|claude|grok|agy|vibe> "<UTF-8 mission file>" [options]

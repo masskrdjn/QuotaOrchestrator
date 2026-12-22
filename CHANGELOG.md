@@ -5,6 +5,22 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.21.1 — 2026-12-22
+
+- Antigravity : exposition de `delegate_external.py` directement sous
+  `scripts/delegate_external.py` (copie synchronisée avec
+  `plugins/quota-orchestrator/scripts/delegate_external.py`) au lieu du chemin
+  imbriqué `plugins/quota-orchestrator/scripts/delegate_external.py` dans le
+  bundle `.zip` et les installations locales.
+- Skill `skills/external-delegation/SKILL.md` aligné sur
+  `../../scripts/delegate_external.py` (identique aux plugins Codex et Vibe),
+  supprimant le risque de « déduplication » mentale du segment répété
+  `plugins/quota-orchestrator/` à la lecture.
+- Empaquetage Antigravity (`scripts/build_antigravity_bundle.py`) : droits
+  exécutables `0o755` désormais appliqués automatiquement sur
+  `scripts/delegate_external.py` dans l'archive `.zip`, contrôlés par
+  `tests/antigravity_plugin_test.py` et `tests/distribution_test.py`.
+
 ## 0.21.0 — 2026-12-21
 
 - Claude Code : `opus` et `sonnet` désignent Opus 5.6 et Sonnet 5.6 à partir du

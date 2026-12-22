@@ -32,7 +32,7 @@ BUNDLE_FILES = (
     "hooks.json",
     "scripts/check_delegation.py",
     "scripts/check_updates.py",
-    "plugins/quota-orchestrator/scripts/delegate_external.py",
+    "scripts/delegate_external.py",
 )
 BUNDLE_DIRS = (
     "assets",

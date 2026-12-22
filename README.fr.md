@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.21.0**.
+> Version actuelle du plugin : **0.21.1**.
 >
 > Quatre hôtes : **Codex**, **Claude Code**, **Google Antigravity** et **Mistral Vibe** (expérimental).
 
@@ -73,7 +73,7 @@ l’archive correspondante dans la GitHub Release et installe le plugin dans
 
 ```powershell
 $installer = Join-Path $env:TEMP 'install_vibe.py'
-Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.0/scripts/install_vibe.py' -OutFile $installer
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.1/scripts/install_vibe.py' -OutFile $installer
 python $installer
 Remove-Item $installer
 ```
@@ -82,7 +82,7 @@ Sous macOS / Linux :
 
 ```sh
 installer="$(mktemp)"
-curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.0/scripts/install_vibe.py' -o "$installer"
+curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.1/scripts/install_vibe.py' -o "$installer"
 python "$installer" && rm -f "$installer"
 ```
 
@@ -239,6 +239,7 @@ texte. Les permissions du CLI cible s'appliquent.
 ├── scripts/
 │   ├── check_delegation.py          # Garde-fou PreToolUse Antigravity
 │   ├── check_updates.py             # Vérificateur de mises à jour SessionStart (TTL 2 h)
+│   ├── delegate_external.py         # Script de délégation externe (synchronisé avec plugins/quota-orchestrator/scripts/)
 │   ├── build_antigravity_bundle.py  # Empaqueteur .zip Antigravity déterministe et vérificateur sha256
 │   ├── build_vibe_bundle.py         # Empaqueteur .zip Vibe déterministe
 │   └── install_vibe.py              # Installateur autonome Mistral Vibe (release ou --local)
