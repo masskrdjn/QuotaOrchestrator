@@ -33,6 +33,7 @@ BUNDLE_FILES = (
     "scripts/check_delegation.py",
     "scripts/check_updates.py",
     "scripts/delegate_external.py",
+    "scripts/env_preflight.py",
 )
 BUNDLE_DIRS = (
     "assets",

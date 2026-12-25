@@ -69,9 +69,13 @@ class Distribution(unittest.TestCase):
             (ANTIGRAVITY_PLUGIN / 'scripts/delegate_external.py').read_bytes(),
             (PLUGIN / 'scripts/delegate_external.py').read_bytes(),
         )
+        self.assertEqual(
+            (ANTIGRAVITY_PLUGIN / 'scripts/env_preflight.py').read_bytes(),
+            (PLUGIN / 'scripts/env_preflight.py').read_bytes(),
+        )
         codex_hooks = json.loads((PLUGIN / codex['hooks']).read_text(encoding='utf-8'))['hooks']
         self.assertEqual(set(codex_hooks), {'SessionStart', 'PreToolUse'})
-        self.assertEqual(set(claude['hooks']), {'SessionStart', 'PostToolUse'})
+        self.assertEqual(set(claude['hooks']), {'SessionStart', 'PreToolUse', 'PostToolUse'})
 
     def test_current_version_matches_readmes_and_changelog(self):
         version = json.loads((PLUGIN / '.codex-plugin/plugin.json').read_text(encoding='utf-8'))['version']

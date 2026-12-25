@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GUARD_PATH = ROOT / "scripts/check_delegation.py"
 UPDATER_PATH = ROOT / "scripts/check_updates.py"
+PREFLIGHT_PATH = ROOT / "scripts/env_preflight.py"
 BUILDER_PATH = ROOT / "scripts/build_antigravity_bundle.py"
 
 EXPECTED_AGENTS = {
@@ -50,6 +51,7 @@ class AntigravityPluginTest(unittest.TestCase):
         self.assertTrue((ROOT / "hooks.json").is_file())
         self.assertTrue(GUARD_PATH.is_file())
         self.assertTrue(UPDATER_PATH.is_file())
+        self.assertTrue(PREFLIGHT_PATH.is_file())
 
     def test_agents_frontmatter(self):
         agent_files = sorted((ROOT / "agents").glob("*.md"))
@@ -99,6 +101,13 @@ class AntigravityPluginTest(unittest.TestCase):
             )
             mode = (archive.getinfo(rel_script).external_attr >> 16) & 0o777
             self.assertEqual(mode, 0o755)
+            canonical_preflight = ROOT / "plugins/quota-orchestrator/scripts/env_preflight.py"
+            self.assertEqual(
+                archive.read("scripts/env_preflight.py"),
+                canonical_preflight.read_bytes().replace(b"\r\n", b"\n"),
+            )
+            preflight_mode = (archive.getinfo("scripts/env_preflight.py").external_attr >> 16) & 0o777
+            self.assertEqual(preflight_mode, 0o755)
 
     def test_bundle_is_independent_of_checkout_line_endings(self):
         builder = load_module("agy_bundle_builder", BUILDER_PATH)
@@ -127,6 +136,14 @@ class AntigravityPluginTest(unittest.TestCase):
         self.assertEqual(start_handler["type"], "command")
         self.assertIn("check_updates.py", start_handler["command"])
 
+        preflight = hooks["quota-orchestrator-env-preflight"]
+        self.assertTrue(preflight["enabled"])
+        pre_group, = preflight["PreToolUse"]
+        self.assertEqual(pre_group["matcher"], "run_command")
+        pre_handler, = pre_group["hooks"]
+        self.assertEqual(pre_handler["type"], "command")
+        self.assertIn("env_preflight.py", pre_handler["command"])
+
     def test_cli_validation_when_available(self):
         agy = shutil.which("agy")
         if not agy:
@@ -148,7 +165,7 @@ class AntigravityPluginTest(unittest.TestCase):
         self.assertEqual(report["components"]["agents"], len(EXPECTED_AGENTS))
         self.assertEqual(report["components"]["skills"], 2)
         self.assertEqual(report["components"]["rules"], 1)
-        self.assertEqual(report["components"]["hooks"], 2)
+        self.assertEqual(report["components"]["hooks"], 3)
 
         # Standalone .zip bundle check: strict validation with 0 findings.
         builder = load_module("agy_bundle_builder", BUILDER_PATH)

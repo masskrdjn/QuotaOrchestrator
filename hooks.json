@@ -23,5 +23,20 @@
         "timeout": 5
       }
     ]
+  },
+  "quota-orchestrator-env-preflight": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./scripts/env_preflight.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

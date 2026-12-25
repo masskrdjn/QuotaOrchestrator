@@ -22,6 +22,17 @@
             "statusMessage": "Checking delegation model and effort"
           }
         ]
+      },
+      {
+        "matcher": "(^|[.:])(exec_command|shell_command|shell)$|^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${PLUGIN_ROOT}/scripts/env_preflight.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking temporary directory preflight"
+          }
+        ]
       }
     ]
   }

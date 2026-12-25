@@ -5,6 +5,27 @@ La version courante est définie dans le manifeste du plugin. Voir
 Les fixtures conservent les anciennes sources ; cet historique ne reconstitue
 pas les changements des versions précédentes.
 
+## 0.22.0 — 2026-12-26
+
+- Nouveau preflight temporaire sans état `env_preflight.py`
+  (`plugins/quota-orchestrator/scripts/env_preflight.py` et copie synchronisée
+  `scripts/env_preflight.py` pour Antigravity), branché en hook `PreToolUse`
+  sur Antigravity (`run_command`), Codex (`exec_command`, `shell_command`,
+  `shell`, `Bash`) et Claude Code (`Bash`).
+- Avant l'exécution d'une commande de tests (`unittest`, `pytest`,
+  `test_*.py`/`*_test.py`, `npm`/`pnpm`/`yarn`/`bun test`, `cargo`/`go`/
+  `dotnet`/`playwright`/`mix`/`mvn`/`gradle`, etc.), vérifie le cycle
+  `mkdtemp → write → read → list → unlink → rmdir` dans le dossier temporaire
+  actif, sans état sur disque, sans écrire dans le workspace et sans
+  contourner le bac à sable.
+- En cas d'échec, bloque immédiatement avec un diagnostic concis sur une ligne
+  (étape fautive, chemin, variables `TEMP`/`TMP`/`TMPDIR`, indication
+  « hors du workspace courant » si applicable, erreur OS). Désactivable via
+  `QUOTA_ORCHESTRATOR_DISABLE_ENV_PREFLIGHT=1`.
+- Empaquetage Antigravity (`scripts/build_antigravity_bundle.py`) mis à jour
+  pour inclure `scripts/env_preflight.py` (mode exécutable `0o755`), sans
+  modifier `AGENTS.md` ni les profils `runner`.
+
 ## 0.21.1 — 2026-12-22
 
 - Antigravity : exposition de `delegate_external.py` directement sous

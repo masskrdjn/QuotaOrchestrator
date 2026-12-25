@@ -5,7 +5,7 @@
     "name": "masskrdjn",
     "url": "https://github.com/masskrdjn"
   },
-  "version": "0.21.1",
+  "version": "0.22.0",
   "license": "MIT",
   "icon": "./.claude-plugin/icon.png",
   "keywords": [
@@ -16,6 +16,17 @@
   ],
   "skills": "./claude/.claude/skills/",
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/env_preflight.py\""
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Agent|Task|TaskOutput",

@@ -7,7 +7,7 @@ Les évolutions sont décrites dans [CHANGELOG.md](CHANGELOG.md).
 Voir la [cartographie du plugin](docs/diagrams/README.md) pour choisir un mode de délégation et comprendre les contrôles de chaque hôte.
 
 > [!IMPORTANT]
-> Version actuelle du plugin : **0.21.1**.
+> Version actuelle du plugin : **0.22.0**.
 >
 > Quatre hôtes : **Codex**, **Claude Code**, **Google Antigravity** et **Mistral Vibe** (expérimental).
 
@@ -17,9 +17,9 @@ QuotaOrchestrator fournit des intégrations de routage sélectif multi-modèles 
 
 | Plateforme | Famille de modèles | Agents / profils | Hooks et garde-fous | Guide complet |
 |---|---|---|---|---|
-| **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 profils standard + 2 variantes `_complex` facultatives | Réconciliation `SessionStart` + garde-fou `PreToolUse` | [Guide Codex](plugins/quota-orchestrator/codex/README.fr.md) ([EN](plugins/quota-orchestrator/codex/README.md)) |
-| **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.6, Opus 5.6, Fable 5.2 | 5 agents spécialisés (`scout`, `researcher`, `runner`, `builder`, `architect`) | Injection des règles `SessionStart` + hook d'identité observée `PostToolUse` | [Guide Claude Code](plugins/quota-orchestrator/claude/README.fr.md) ([EN](plugins/quota-orchestrator/claude/README.md)) |
-| **Google Antigravity** | Google Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon | 7 sous-agents natifs (`invoke_subagent`) + routage `swarm` / CLI | Garde-fou `PreToolUse` + vérificateur de mises à jour `SessionStart` (TTL 2 h) | [Guide Antigravity](.antigravity-plugin/README.fr.md) ([EN](.antigravity-plugin/README.md)) |
+| **Codex** | OpenAI GPT-6 Luna, Sol (5.6 / 6 / 6.1 / 6.2), Terra 6.1, Astra 6.3 | 9 profils standard + 2 variantes `_complex` facultatives | Réconciliation `SessionStart` + garde-fou `PreToolUse` & preflight temporaire | [Guide Codex](plugins/quota-orchestrator/codex/README.fr.md) ([EN](plugins/quota-orchestrator/codex/README.md)) |
+| **Claude Code** | Anthropic Haiku 5.5, Sonnet 5.6, Opus 5.6, Fable 5.2 | 5 agents spécialisés (`scout`, `researcher`, `runner`, `builder`, `architect`) | Injection des règles `SessionStart` + preflight temporaire `PreToolUse` + hook d'identité observée `PostToolUse` | [Guide Claude Code](plugins/quota-orchestrator/claude/README.fr.md) ([EN](plugins/quota-orchestrator/claude/README.md)) |
+| **Google Antigravity** | Google Gemini Helium, Gemini 4 Hydrogen, Neon, Carbon | 7 sous-agents natifs (`invoke_subagent`) + routage `swarm` / CLI | Garde-fou `PreToolUse` & preflight temporaire + vérificateur de mises à jour `SessionStart` (TTL 2 h) | [Guide Antigravity](.antigravity-plugin/README.fr.md) ([EN](.antigravity-plugin/README.md)) |
 | **Mistral Vibe** | Modèle actif | Skill de routage à la demande | Aucun hook | [Installation](#mistral-vibe) |
 
 ## Démarrage rapide
@@ -73,7 +73,7 @@ l’archive correspondante dans la GitHub Release et installe le plugin dans
 
 ```powershell
 $installer = Join-Path $env:TEMP 'install_vibe.py'
-Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.1/scripts/install_vibe.py' -OutFile $installer
+Invoke-WebRequest 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.22.0/scripts/install_vibe.py' -OutFile $installer
 python $installer
 Remove-Item $installer
 ```
@@ -82,7 +82,7 @@ Sous macOS / Linux :
 
 ```sh
 installer="$(mktemp)"
-curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.21.1/scripts/install_vibe.py' -o "$installer"
+curl -fsSL 'https://raw.githubusercontent.com/masskrdjn/QuotaOrchestrator/v0.22.0/scripts/install_vibe.py' -o "$installer"
 python "$installer" && rm -f "$installer"
 ```
 

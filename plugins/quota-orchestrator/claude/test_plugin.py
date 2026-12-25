@@ -52,4 +52,9 @@ if __name__ == "__main__":
     target = re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\"]+)", hook["hooks"][0]["command"]).group(1)
     assert (PLUGIN / target).samefile(ROOT / "CLAUDE.md"), target
 
-    print("PASS: manifestes, cinq rôles, skill, version unique et hooks SessionStart/PostToolUse.")
+    pre_hook = manifest["hooks"]["PreToolUse"][0]
+    assert pre_hook["matcher"] == "Bash"
+    assert pre_hook["hooks"][0]["command"] == 'python "${CLAUDE_PLUGIN_ROOT}/scripts/env_preflight.py"'
+    assert (PLUGIN / "scripts/env_preflight.py").is_file()
+
+    print("PASS: manifestes, cinq rôles, skill, version unique et hooks SessionStart/PreToolUse/PostToolUse.")
